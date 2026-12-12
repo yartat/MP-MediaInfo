@@ -73,6 +73,6 @@ public class RtspHostileServerTests
     (GC.GetTotalMemory(forceFullCollection: false) - before).Should().BeLessThan(64 * 1024 * 1024);
 
     listener.Stop();
-    await server.ConfigureAwait(false);
+    await server.ConfigureAwait(true);
   }
 }

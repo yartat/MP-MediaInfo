@@ -11,13 +11,13 @@
     <Net10x>10.0.*</Net10x>
     <AzureContainer>1.23.0</AzureContainer>
     <FluentAssertions>7.2.*</FluentAssertions>
-    <MapsterLib>10.0.14</MapsterLib>
-    <MapsterDILib>10.0.14</MapsterDILib>
+    <MapsterLib>10.0.15</MapsterLib>
+    <MapsterDILib>10.0.15</MapsterDILib>
     <xUnitRunner>4.0.2</xUnitRunner>
     <xUnit>2.9.3</xUnit>
-    <MediaToolkitNet>1.0.0</MediaToolkitNet>
-    <Scalar>3.5.0</Scalar>
-    <FFmpeg>20261212.1.0</FFmpeg>
+    <MediaToolkitNet>2.0.0</MediaToolkitNet>
+    <Scalar>3.6.0</Scalar>
+    <FFmpeg>20261221.1.0</FFmpeg>
     <CsvHelper>34.1.0</CsvHelper>
     <CommandLine>3.0.1</CommandLine>
     <MediaInfoVersion>26.10.0</MediaInfoVersion>

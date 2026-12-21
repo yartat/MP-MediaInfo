@@ -265,6 +265,13 @@ public class VideoTags : BaseTags
     public string? EncodedApplication { get; set; }
 
     /// <summary>
+    /// A name of the hardware used to create the file, for example a camera model.
+    /// </summary>
+    [DataMember(Name = "encodedHardware")]
+    [JsonPropertyName("encodedHardware")]
+    public string? EncodedHardware { get; set; }
+
+    /// <summary>
     /// Software or hardware used to encode this item; e.g. "LAME" or "XviD"
     /// </summary>
     [DataMember(Name = "encodedLibrary")]

@@ -20,6 +20,7 @@ internal static class HdrUtils
   private static readonly Dictionary<string, Hdr> HdrFormats = new(StringComparer.OrdinalIgnoreCase)
   {
     { "Dolby Vision", Hdr.DolbyVision },
+    { "Dolby Vision 2", Hdr.DolbyVision },
     { "Dolby Vision Metadata", Hdr.DolbyVision },
     { "SMPTE ST 2094-10", Hdr.DolbyVision },
     { "HDR10", Hdr.HDR10 },
@@ -34,6 +35,7 @@ internal static class HdrUtils
     { "SL-HDR1", Hdr.SLHDR1 },
     { "SL-HDR2", Hdr.SLHDR2 },
     { "SL-HDR3", Hdr.SLHDR3 },
+    { "SMPTE ST 2094-50", Hdr.SmpteSt209450 },
     { "HLG", Hdr.HLG },
     { "HLG+", Hdr.HLGPlus },
     { "HDR Vivid", Hdr.HdrVivid },
@@ -47,6 +49,7 @@ internal static class HdrUtils
     Hdr.DolbyVision,
     Hdr.HDR10Plus,
     Hdr.HdrVivid,
+    Hdr.SmpteSt209450,
     Hdr.SLHDR1,
     Hdr.SLHDR2,
     Hdr.SLHDR3,

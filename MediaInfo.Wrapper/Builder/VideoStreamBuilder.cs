@@ -100,7 +100,24 @@ namespace MediaInfo.Builder
       { "1.6", AspectRatio.WideScreenDisplay },
       { "1.85", AspectRatio.WideScreen },
       { "21:9", AspectRatio.CinemaScope },
-      { "2.334", AspectRatio.CinemaScope }
+      { "2.334", AspectRatio.CinemaScope },
+
+      // Portrait video: the same ratio turned by a quarter. Width and Height tell the orientation.
+      { "4:5", AspectRatio.HighEndDataGraphics },
+      { "0.800", AspectRatio.HighEndDataGraphics },
+      { "3:4", AspectRatio.FullScreen },
+      { "0.750", AspectRatio.FullScreen },
+      { "2:3", AspectRatio.DigitalSlrCameras },
+      { "0.667", AspectRatio.DigitalSlrCameras },
+      { "9:16", AspectRatio.HighDefinitionTv },
+      { "0.562", AspectRatio.HighDefinitionTv },
+      { "0.563", AspectRatio.HighDefinitionTv },
+      { "10:16", AspectRatio.WideScreenDisplay },
+      { "0.625", AspectRatio.WideScreenDisplay },
+      { "0.541", AspectRatio.WideScreen },
+      { "9:21", AspectRatio.CinemaScope },
+      { "0.428", AspectRatio.CinemaScope },
+      { "0.429", AspectRatio.CinemaScope }
     };
 
     private static readonly Dictionary<string, StereoMode> StereoModes = new(StringComparer.OrdinalIgnoreCase)
@@ -126,6 +143,7 @@ namespace MediaInfo.Builder
       { "V_UNCOMPRESSED", VideoCodec.Uncompressed },
       { "V_DIRAC", VideoCodec.Dirac },
       { "DIRAC", VideoCodec.Dirac },
+      { "VC-2", VideoCodec.Dirac },
       { "MPEG-4 Visual", VideoCodec.Mpeg4 },
       { "V_MPEG4/IS0/SP", VideoCodec.Mpeg4Is0Sp },
       { "V_MPEG4/IS0/ASP", VideoCodec.Mpeg4Is0Asp },

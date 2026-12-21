@@ -39,7 +39,10 @@ namespace MediaInfo
     /// <summary>
     /// The version (major.minor) of MediaInfoLib the field indexes of this wrapper come from.
     /// </summary>
-    public const string ExpectedVersion = "26.10";
+    public const string ExpectedVersion = "26.12";
+
+    // The native packages referenced by the projects are still 26.10, and its fields are found by name.
+    private const string PreviousVersion = "26.10";
 
     private static readonly Regex VersionPattern = new(@"(\d+)\.(\d+)", RegexOptions.CultureInvariant);
 
@@ -58,7 +61,7 @@ namespace MediaInfo
         return null;
       }
 
-      if (found.Major == expected.Major && found.Minor == expected.Minor)
+      if (found == expected || (TryParse(PreviousVersion, out var previous) && found == previous))
       {
         return null;
       }

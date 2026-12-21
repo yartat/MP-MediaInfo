@@ -61,6 +61,11 @@ namespace MediaInfo.Model
     /// <summary>
     /// HDR10+ Profile A combined with HLG transfer characteristics.
     /// </summary>
-    HLGPlus
+    HLGPlus,
+
+    /// <summary>
+    /// SMPTE ST 2094-50 (headroom-adaptive gain curve) dynamic metadata.
+    /// </summary>
+    SmpteSt209450
   }
 }

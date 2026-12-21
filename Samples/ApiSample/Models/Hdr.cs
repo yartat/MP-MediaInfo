@@ -71,5 +71,26 @@ public enum Hdr
     /// </summary>
     [EnumMember(Value = "sl-hdr3")]
     [JsonStringEnumMemberName("sl-hdr3")]
-    SLHDR3
+    SLHDR3,
+
+    /// <summary>
+    /// HDR Vivid
+    /// </summary>
+    [EnumMember(Value = "hdr-vivid")]
+    [JsonStringEnumMemberName("hdr-vivid")]
+    HdrVivid,
+
+    /// <summary>
+    /// HDR10+ Profile A combined with HLG
+    /// </summary>
+    [EnumMember(Value = "hlg+")]
+    [JsonStringEnumMemberName("hlg+")]
+    HLGPlus,
+
+    /// <summary>
+    /// SMPTE ST 2094-50
+    /// </summary>
+    [EnumMember(Value = "st2094-50")]
+    [JsonStringEnumMemberName("st2094-50")]
+    SmpteSt209450
 }

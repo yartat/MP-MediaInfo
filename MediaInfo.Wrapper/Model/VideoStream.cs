@@ -295,6 +295,10 @@ public class VideoStream : LanguageMediaStream
   /// <value>
   /// The video rotation in degrees.
   /// </value>
+  /// <remarks>
+  /// The library 26.12 reports it from -180 to 180 (-90 instead of 270), and for a quarter turn gives
+  /// <see cref="Width"/> and <see cref="Height"/> as displayed, not as stored.
+  /// </remarks>
   public double Rotation { get; set; }
 
   /// <summary>
@@ -304,7 +308,8 @@ public class VideoStream : LanguageMediaStream
 
   private string GetVideoResolution()
   {
-    var result = (Width, Height) switch
+    // The class of a picture does not depend on its orientation: 720x1280 is as much 720 as 1280x720.
+    var result = (Math.Max(Width, Height), Math.Min(Width, Height)) switch
     {
       var (width, height) when width >= 7680 || height >= 4320 => "4320",
       var (width, height) when width >= 3200 || height >= 2100 => "2160",

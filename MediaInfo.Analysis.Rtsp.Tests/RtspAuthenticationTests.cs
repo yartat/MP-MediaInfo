@@ -188,7 +188,7 @@ public class RtspAuthenticationTests
     var act = () => RtspStreamCapture.CaptureAsync(uri, new RtspAnalysisOptions(), cancellation.Token);
 
     await act.Should().ThrowAsync<RtspProtocolException>();
-    await server.ConfigureAwait(false);
+    await server.ConfigureAwait(true);
     listener.Stop();
 
     received.Should().Contain("Authorization: Digest ").And.NotContain("Authorization: Basic");
@@ -232,7 +232,7 @@ public class RtspAuthenticationTests
     var act = () => RtspStreamCapture.CaptureAsync(uri, options, cancellation.Token);
 
     await act.Should().ThrowAsync<RtspProtocolException>().WithMessage("*401*");
-    await server.ConfigureAwait(false);
+    await server.ConfigureAwait(true);
     listener.Stop();
 
     requests.Should().Be(1);

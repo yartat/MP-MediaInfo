@@ -118,7 +118,7 @@ internal sealed class RtspConnection : IDisposable
     // A caller that has already given up must not be answered with whatever the connection attempt fails with first.
     cancellationToken.ThrowIfCancellationRequested();
 
-    ControlUri = new UriBuilder(_uri) { UserName = string.Empty, Password = string.Empty }.Uri.ToString();
+    ControlUri = new UriBuilder(_uri) { UserName = string.Empty, Password = string.Empty }.Uri.AbsoluteUri;
 
     _client = new TcpClient { NoDelay = true };
 

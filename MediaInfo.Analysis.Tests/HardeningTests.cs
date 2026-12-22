@@ -16,6 +16,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
+using MediaInfo.Analysis.Abstractions;
 using MediaInfo.Analysis.Decorators;
 using MediaInfo.Analysis.Discs;
 using MediaInfo.Analysis.Discs.Parsers;
@@ -560,6 +561,78 @@ public class HardeningTests
     fileSystem.AddFile(P("/media/a*b.srt"));
 
     (await analyzer.AnalyzeAsync(new FileMediaSource(P("/media/a*b.mkv")))).HasExternalSubtitles.Should().BeTrue();
+  }
+
+  #endregion
+
+  #region Navigation table limits
+
+  [Fact]
+  public void Ifo_MoreTitlesThanTheFormatAllows_AreNotRead()
+  {
+    var titles = Enumerable.Range(0, 500).Select(_ => (1, 1, 1, 1)).ToArray();
+
+    IfoParser.ReadTitles(DiscFixtures.VideoManager(titles)).Should().HaveCount(99);
+  }
+
+  [Fact]
+  public async Task IfoReader_TitlesOfOneSet_AskForTheSizeOfAVobOnce()
+  {
+    var vob = P("/disc/VIDEO_TS/VTS_01_1.VOB");
+    var files = new FakeFileSystem()
+      .SetContent(P("/disc/VIDEO_TS/VIDEO_TS.IFO"), DiscFixtures.VideoManager((1, 1, 1, 1), (1, 1, 1, 1), (1, 1, 1, 1)))
+      .AddFile(P("/disc/VIDEO_TS/VTS_01_0.IFO"))
+      .AddFile(vob, 1000);
+    var fileSystem = new CountingFileSystem(files);
+
+    var structure = await new IfoDvdStructureReader(fileSystem)
+      .ReadAsync(P("/disc/VIDEO_TS"), CreateContext(files), CancellationToken.None);
+
+    structure.Should().BeOfType<DvdStructure>().Which.Titles.Should().HaveCount(3).And.OnlyContain(x => x.Size == 1000);
+    fileSystem.LengthRequests(vob).Should().Be(2, "once for the size of the disc and once for the title set");
+  }
+
+  [Fact]
+  public async Task MplsReader_ClipPlayedManyTimes_IsAskedForItsSizeOnce()
+  {
+    var clip = P("/disc/BDMV/STREAM/00001.m2ts");
+    var files = new FakeFileSystem()
+      .AddFile(clip, 1000)
+      .SetContent(P("/disc/BDMV/PLAYLIST/00000.mpls"), Mpls(itemCount: 500, markCount: 0, markedItem: 0, markTimestamp: 0))
+      .SetContent(P("/disc/BDMV/PLAYLIST/00001.mpls"), Mpls(itemCount: 400, markCount: 0, markedItem: 0, markTimestamp: 0));
+    var fileSystem = new CountingFileSystem(files);
+
+    var structure = await new MplsBluRayStructureReader(fileSystem)
+      .ReadAsync(P("/disc/BDMV"), CreateContext(files), CancellationToken.None);
+
+    structure.Should().NotBeNull();
+    fileSystem.LengthRequests(clip).Should().Be(2, "once for the size of the disc and once for the clip");
+  }
+
+  private sealed class CountingFileSystem(IFileSystem inner) : IFileSystem
+  {
+    private readonly Dictionary<string, int> _lengths = new(StringComparer.OrdinalIgnoreCase);
+
+    public int LengthRequests(string path) => _lengths.TryGetValue(path, out var count) ? count : 0;
+
+    public bool FileExists(string path) => inner.FileExists(path);
+
+    public bool DirectoryExists(string path) => inner.DirectoryExists(path);
+
+    public string[] GetFiles(string path, string searchPattern, SearchOption searchOption) =>
+      inner.GetFiles(path, searchPattern, searchOption);
+
+    public string[] GetDirectories(string path) => inner.GetDirectories(path);
+
+    public long GetFileLength(string path)
+    {
+      _lengths[path] = LengthRequests(path) + 1;
+      return inner.GetFileLength(path);
+    }
+
+    public DateTimeOffset GetLastWriteTimeUtc(string path) => inner.GetLastWriteTimeUtc(path);
+
+    public Stream OpenRead(string path) => inner.OpenRead(path);
   }
 
   #endregion

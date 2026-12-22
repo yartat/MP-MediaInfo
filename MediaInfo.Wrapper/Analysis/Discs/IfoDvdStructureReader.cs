@@ -86,6 +86,9 @@ public sealed class IfoDvdStructureReader : IDiscStructureReader
     var chainsBySet = new Dictionary<int, IReadOnlyDictionary<int, ProgramChain>>();
     var mapsBySet = new Dictionary<int, IReadOnlyDictionary<int, int>>();
 
+    // The titles of a set play the same files, so the files and their size are looked up once for the set.
+    var vobsBySet = new Dictionary<int, (IReadOnlyList<string> Files, long Size)>();
+
     foreach (var title in declared)
     {
       cancellationToken.ThrowIfCancellationRequested();
@@ -105,19 +108,23 @@ public sealed class IfoDvdStructureReader : IDiscStructureReader
       }
 
       var map = mapsBySet[title.TitleSetNumber];
-      var chain = map.TryGetValue(title.TitleNumberInSet, out var number) && chains.TryGetValue(number, out var found)
-        ? found
+      var chain = map.TryGetValue(title.TitleNumberInSet, out var number) && chains.TryGetValue(number, out var declaredChain)
+        ? declaredChain
         : default;
 
-      var vobs = FindTitleSetVobs(files, title.TitleSetNumber);
+      if (!vobsBySet.TryGetValue(title.TitleSetNumber, out var vobs))
+      {
+        var found = FindTitleSetVobs(files, title.TitleSetNumber);
+        vobsBySet[title.TitleSetNumber] = vobs = (found, found.Sum(_fileSystem.GetFileLength));
+      }
 
       titles.Add(
         new DvdTitle(
           title.Number,
           title.TitleSetNumber,
           chain.Duration,
-          vobs.Sum(_fileSystem.GetFileLength),
-          vobs,
+          vobs.Size,
+          vobs.Files,
           informationFile,
           chain.Chapters ?? [],
           title.AngleCount));

@@ -324,4 +324,48 @@ public sealed class RtspServerBehaviourTests : IDisposable
   }
 
   #endregion
+
+  [Fact]
+  public async Task Capture_EscapedCharactersInTheLocation_AreSentEscaped()
+  {
+    var request = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+    Serve(async stream => request.SetResult(await ReadRequestAsync(stream).ConfigureAwait(false)));
+    var location = new Uri(Location + "%20name");
+
+    var capture = RtspStreamCapture.CaptureAsync(
+      location,
+      new RtspAnalysisOptions { ReceiveTimeout = TimeSpan.FromSeconds(1) },
+      _lifetime.Token);
+
+    (await request.Task).Should().StartWith($"DESCRIBE {location.AbsoluteUri} RTSP/1.0\r\n");
+    await capture.ContinueWith(x => x.Exception, TaskScheduler.Default);
+  }
+
+  [Fact]
+  public async Task Analyze_RefusedPassword_IsNotTriedAgain()
+  {
+    var connections = 0;
+    _server = Task.Run(async () =>
+    {
+      while (true)
+      {
+        using var client = await _listener.AcceptTcpClientAsync().ConfigureAwait(false);
+        Interlocked.Increment(ref connections);
+        var stream = client.GetStream();
+        while ((await ReadRequestAsync(stream).ConfigureAwait(false)).Length > 0)
+        {
+          await SendAsync(stream, "RTSP/1.0 401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"x\"\r\nContent-Length: 0\r\n\r\n")
+            .ConfigureAwait(false);
+        }
+      }
+    });
+    var analyzer = new MediaInfoAnalyzerBuilder().WithRtsp().WithRetry(3, TimeSpan.Zero).Build();
+
+    var result = await analyzer.AnalyzeAsync(
+      new NetworkMediaSource($"rtsp://user:wrong@{Location.Authority}/stream"),
+      _lifetime.Token);
+
+    result.Success.Should().BeFalse();
+    connections.Should().Be(1);
+  }
 }

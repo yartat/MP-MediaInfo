@@ -106,6 +106,9 @@ public class SessionDescriptionTests
   [InlineData("rtsp://host/stream", "rtsp://other/track", "rtsp://other/track")]
   [InlineData("rtsp://host/stream", "*", "rtsp://host/stream")]
   [InlineData("rtsp://host/stream", null, "rtsp://host/stream")]
+  [InlineData("rtsp://host/stream/", "/track1", "rtsp://host/track1")]
+  [InlineData("rtsp://host:8554/stream", "/a/track1", "rtsp://host:8554/a/track1")]
+  [InlineData("rtsp://host/stream", "rtsp://host/a%20b", "rtsp://host/a%20b")]
   public void ResolveControlUri_HandlesEveryShapeAControlAttributeTakes(string baseUri, string? control, string expected)
   {
     RtspStreamCapture.ResolveControlUri(baseUri, control).Should().Be(expected);

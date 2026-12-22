@@ -74,6 +74,7 @@ internal static class IfoParser
   // The limits of the format, and a little more. A title set declares up to 65535 chain pointers and every chain up to
   // 255 programs, which would be 16 million chapters out of a file of half a megabyte if each pointer were believed.
   // A disc has a few dozen chains and under a hundred programs in each.
+  internal const int MaximumTitles = 99;
   internal const int MaximumChainPointers = 2048;
   internal const int MaximumProgramsPerChain = 99;
   internal const int MaximumChaptersPerTitleSet = 10_000;
@@ -96,7 +97,7 @@ internal static class IfoParser
       return [];
     }
 
-    var count = BigEndian.U16(videoManager, table);
+    var count = Math.Min((int)BigEndian.U16(videoManager, table), MaximumTitles);
     if (count == 0)
     {
       return [];

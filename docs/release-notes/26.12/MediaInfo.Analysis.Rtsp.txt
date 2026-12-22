@@ -12,6 +12,8 @@ CHANGED
 
 FIXED
 
+- Escaped characters in the location and rooted control paths (also on Linux and macOS).
+- A refused password is not retried by WithRetry.
 - Response bodies, header count and size, and fragmented units are limited.
 - Reads honour ReceiveTimeout; a timeout during a capture keeps what was received.
 - Digest authentication (qop=auth) and the choice between several challenges; no fallback to Basic.

@@ -33,6 +33,7 @@ FIXED
 - A request the server refused (4xx) is not retried.
 - An HTTP body that does not end is limited by HttpAnalysisOptions.MaximumBytes (1 GiB).
 - Timeouts, cancellation, retries, durations, folder scans and disc detection.
+- Crafted DVD and Blu-ray tables no longer take seconds to read.
 - HDR detection of several formats; languages under cultures such as tr-TR.
 - Video resolution of portrait video.
 

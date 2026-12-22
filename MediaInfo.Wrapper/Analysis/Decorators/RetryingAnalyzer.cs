@@ -65,9 +65,13 @@ public sealed class RetryingAnalyzer : MediaInfoAnalyzerDecorator
 
   // A 4xx answer says the request itself is wrong, and repeating a wrong password can lock the account. 408 and 429
   // ask for a later attempt.
-  private static bool IsRefusal(Exception? exception) =>
-    exception is HttpMediaException { Status: { } status } &&
-    (int)status is >= 400 and < 500 and not 408 and not 429;
+  // RTSP answers with the same codes, and 453 (not enough bandwidth) asks for a later attempt too.
+  private static bool IsRefusal(Exception? exception)
+  {
+    // The RTSP assembly cannot be named from here, so it puts the status of its refusals into the exception data.
+    var status = exception is HttpMediaException http ? (int?)http.Status : exception?.Data["StatusCode"] as int?;
+    return status is >= 400 and < 500 and not 408 and not 429 and not 453;
+  }
 
   internal static readonly TimeSpan LongestDelay = TimeSpan.FromMinutes(1);
 

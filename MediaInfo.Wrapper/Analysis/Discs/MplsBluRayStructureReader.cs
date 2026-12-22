@@ -101,6 +101,10 @@ public sealed class MplsBluRayStructureReader : IDiscStructureReader
     var titles = new List<BluRayPlaylist>();
     var seen = new HashSet<string>(StringComparer.Ordinal);
 
+    // A playlist may play one clip thousands of times, and every playlist of a disc plays the same few clips.
+    var sizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+    long SizeOf(string path) => sizes.TryGetValue(path, out var size) ? size : sizes[path] = _fileSystem.GetFileLength(path);
+
     foreach (var playlistFile in playlistFiles)
     {
       cancellationToken.ThrowIfCancellationRequested();
@@ -117,7 +121,7 @@ public sealed class MplsBluRayStructureReader : IDiscStructureReader
           item.ClipId,
           clips[item.ClipId],
           item.Duration,
-          _fileSystem.GetFileLength(clips[item.ClipId])))
+          SizeOf(clips[item.ClipId])))
         .ToArray();
 
       if (resolved.Length == 0)

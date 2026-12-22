@@ -91,8 +91,7 @@ internal static class RtspStreamCapture
 
     if (!describe.IsSuccess)
     {
-      throw new RtspProtocolException(
-        $"The server answered DESCRIBE with {describe.StatusCode} {describe.ReasonPhrase}.");
+      throw Refused("DESCRIBE", describe);
     }
 
     var session = SessionDescription.Parse(describe.Body);
@@ -118,7 +117,7 @@ internal static class RtspStreamCapture
 
     if (!setup.IsSuccess)
     {
-      throw new RtspProtocolException($"The server answered SETUP with {setup.StatusCode} {setup.ReasonPhrase}.");
+      throw Refused("SETUP", setup);
     }
 
     var play = await connection
@@ -127,7 +126,7 @@ internal static class RtspStreamCapture
 
     if (!play.IsSuccess)
     {
-      throw new RtspProtocolException($"The server answered PLAY with {play.StatusCode} {play.ReasonPhrase}.");
+      throw Refused("PLAY", play);
     }
 
     try
@@ -141,6 +140,16 @@ internal static class RtspStreamCapture
 
     capture.ElementaryStream.Position = 0;
     return capture;
+  }
+
+  private static RtspProtocolException Refused(string method, RtspResponse response)
+  {
+    var exception = new RtspProtocolException(
+      $"The server answered {method} with {response.StatusCode} {response.ReasonPhrase}.");
+
+    // RetryingAnalyzer reads this: its assembly cannot name the types of this one.
+    exception.Data["StatusCode"] = response.StatusCode;
+    return exception;
   }
 
   // RtpPacket is a ref struct, so it is handled outside the async method: a Debug build keeps async locals alive across awaits.
@@ -319,9 +328,15 @@ internal static class RtspStreamCapture
       return baseUri;
     }
 
-    if (Uri.TryCreate(control, UriKind.Absolute, out var absolute))
+    // Without the scheme separator a value is relative: on Linux and macOS "/track1" also parses as a file.
+    if (control!.IndexOf("://", StringComparison.Ordinal) >= 0 && Uri.TryCreate(control, UriKind.Absolute, out var absolute))
     {
-      return absolute.ToString();
+      return absolute.AbsoluteUri;
+    }
+
+    if (control[0] == '/')
+    {
+      return new Uri(new Uri(baseUri), new Uri(control, UriKind.Relative)).AbsoluteUri;
     }
 
     return baseUri.EndsWith("/", StringComparison.Ordinal)

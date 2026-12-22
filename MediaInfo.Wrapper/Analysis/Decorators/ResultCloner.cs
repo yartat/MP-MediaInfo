@@ -54,11 +54,23 @@ internal static class ResultCloner
     {
       var arrayCopy = (Array)array.Clone();
       copies[value] = arrayCopy;
-      if (!type.GetElementType()!.IsValueType)
+      var element = type.GetElementType()!;
+      if (!element.IsPrimitive && !element.IsEnum)
       {
         for (var i = 0; i < arrayCopy.Length; i++)
         {
-          arrayCopy.SetValue(Copy(arrayCopy.GetValue(i), copies), i);
+          var item = arrayCopy.GetValue(i);
+          if (element.IsValueType && item is not null)
+          {
+            // A struct, such as the entry of a dictionary, can hold references of its own.
+            CopyFields(item, copies);
+          }
+          else
+          {
+            item = Copy(item, copies);
+          }
+
+          arrayCopy.SetValue(item, i);
         }
       }
 
@@ -67,7 +79,13 @@ internal static class ResultCloner
 
     var clone = MemberwiseCloneMethod.Invoke(value, null)!;
     copies[value] = clone;
-    for (var current = type; current is not null && current != typeof(object); current = current.BaseType)
+    CopyFields(clone, copies);
+    return clone;
+  }
+
+  private static void CopyFields(object target, Dictionary<object, object> copies)
+  {
+    for (var current = target.GetType(); current is not null && current != typeof(object); current = current.BaseType)
     {
       foreach (var field in current.GetFields(
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
@@ -77,11 +95,9 @@ internal static class ResultCloner
           continue;
         }
 
-        field.SetValue(clone, Copy(field.GetValue(clone), copies));
+        field.SetValue(target, Copy(field.GetValue(target), copies));
       }
     }
-
-    return clone;
   }
 
   private static bool ShouldCopy(Type type)

@@ -40,6 +40,9 @@ internal sealed class RtspCapture : IDisposable
   /// <summary>Gets or sets the number of media packets that were read.</summary>
   public int PacketsRead { get; set; }
 
+  /// <summary>Gets or sets a value indicating whether something of the current access unit has been rebuilt.</summary>
+  public bool FrameStarted { get; set; }
+
   /// <summary>Gets or sets the number of complete access units that were rebuilt.</summary>
   public int FramesRebuilt { get; set; }
 
@@ -107,6 +110,9 @@ internal static class RtspStreamCapture
     var baseUri = describe.Header("Content-Base") ?? describe.Header("Content-Location") ?? connection.ControlUri;
     var trackUri = ResolveControlUri(baseUri, video.Control);
 
+    // What is played and torn down is the session as a whole.
+    var sessionUri = ResolveControlUri(baseUri, session.Control);
+
     var setup = await connection
       .SendAsync(
         "SETUP",
@@ -121,7 +127,7 @@ internal static class RtspStreamCapture
     }
 
     var play = await connection
-      .SendAsync("PLAY", connection.ControlUri, [new("Range", "npt=0.000-")], cancellationToken)
+      .SendAsync("PLAY", sessionUri, [new("Range", "npt=0.000-")], cancellationToken)
       .ConfigureAwait(false);
 
     if (!play.IsSuccess)
@@ -131,15 +137,31 @@ internal static class RtspStreamCapture
 
     try
     {
-      await ReadAsync(connection, video, capture, options, cancellationToken).ConfigureAwait(false);
+      await ReadAsync(connection, video, ChannelOf(setup.Header("Transport")), capture, options, cancellationToken).ConfigureAwait(false);
     }
     finally
     {
-      await TearDownAsync(connection, cancellationToken).ConfigureAwait(false);
+      await TearDownAsync(connection, sessionUri, cancellationToken).ConfigureAwait(false);
     }
 
     capture.ElementaryStream.Position = 0;
     return capture;
+  }
+
+  // A server may move the media to other channels than the ones it was asked for.
+  private static int ChannelOf(string? transport)
+  {
+    foreach (var part in (transport ?? string.Empty).Split(';'))
+    {
+      var pair = part.Trim().Split('=');
+      if (pair.Length == 2 && pair[0].Equals("interleaved", StringComparison.OrdinalIgnoreCase) &&
+          int.TryParse(pair[1].Split('-')[0], NumberStyles.None, CultureInfo.InvariantCulture, out var channel))
+      {
+        return channel;
+      }
+    }
+
+    return MediaChannel;
   }
 
   private static RtspProtocolException Refused(string method, RtspResponse response)
@@ -161,18 +183,22 @@ internal static class RtspStreamCapture
     }
 
     capture.PacketsRead++;
+    var written = capture.ElementaryStream.Length;
     depacketizer.Write(capture.ElementaryStream, packet);
+    capture.FrameStarted |= capture.ElementaryStream.Length > written;
 
     // The marker bit ends an access unit, which is the unit a frame count is meaningful in.
-    if (packet.Marker)
+    if (packet.Marker && capture.FrameStarted)
     {
       capture.FramesRebuilt++;
+      capture.FrameStarted = false;
     }
   }
 
   private static async Task ReadAsync(
     RtspConnection connection,
     SdpMedia video,
+    int channel,
     RtspCapture capture,
     RtspAnalysisOptions options,
     CancellationToken cancellationToken)
@@ -228,7 +254,7 @@ internal static class RtspStreamCapture
           break;
         }
 
-        if (media.Channel != MediaChannel)
+        if (media.Channel != channel)
         {
           continue;
         }
@@ -248,14 +274,14 @@ internal static class RtspStreamCapture
     capture.FramesDropped = depacketizer.UnitsDropped;
   }
 
-  private static async Task TearDownAsync(RtspConnection connection, CancellationToken cancellationToken)
+  private static async Task TearDownAsync(RtspConnection connection, string uri, CancellationToken cancellationToken)
   {
     try
     {
       // Best effort: a server that has already gone away does not make the capture any less valid.
       using var brief = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
       brief.CancelAfter(TimeSpan.FromSeconds(1));
-      await connection.SendAsync("TEARDOWN", connection.ControlUri, null, brief.Token).ConfigureAwait(false);
+      await connection.SendAsync("TEARDOWN", uri, null, brief.Token).ConfigureAwait(false);
     }
     catch (Exception exception) when (exception is IOException or OperationCanceledException or SocketException)
     {

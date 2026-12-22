@@ -21,10 +21,12 @@ namespace MediaInfo.Analysis.Rtsp;
 /// </remarks>
 public sealed class RtspAnalysisOptions
 {
+  private string _userAgent = "MP-MediaInfo";
+
   /// <summary>
   /// Gets the default options.
   /// </summary>
-  public static RtspAnalysisOptions Default { get; } = new();
+  public static RtspAnalysisOptions Default => new();
 
   /// <summary>
   /// Gets or sets how long media is captured for.
@@ -87,5 +89,12 @@ public sealed class RtspAnalysisOptions
   /// <summary>
   /// Gets or sets the user agent the server is told about.
   /// </summary>
-  public string UserAgent { get; set; } = "MP-MediaInfo";
+  /// <exception cref="ArgumentException">The value is empty or holds a line break.</exception>
+  public string UserAgent
+  {
+    get => _userAgent;
+    set => _userAgent = !string.IsNullOrEmpty(value) && value.IndexOfAny(['\r', '\n']) < 0
+      ? value
+      : throw new ArgumentException("The value must be a single non-empty line.", nameof(value));
+  }
 }

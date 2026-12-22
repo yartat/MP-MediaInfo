@@ -8,6 +8,7 @@
 
 using System;
 using System.Net;
+using System.Net.Http;
 
 namespace MediaInfo.Analysis.Http;
 
@@ -21,6 +22,8 @@ namespace MediaInfo.Analysis.Http;
 /// </remarks>
 public sealed class HttpAnalysisOptions
 {
+  private string _userAgent = "MP-MediaInfo";
+
   private TimeSpan _requestTimeout = TimeSpan.FromSeconds(15);
   private TimeSpan _receiveTimeout = TimeSpan.FromSeconds(15);
   private int _blockSize = 512 * 1024;
@@ -152,5 +155,16 @@ public sealed class HttpAnalysisOptions
   /// Gets or sets the user agent the requests identify as.
   /// </summary>
   /// <value>The default value is <c>MP-MediaInfo</c>.</value>
-  public string UserAgent { get; set; } = "MP-MediaInfo";
+  /// <exception cref="ArgumentException">The value is not a valid <c>User-Agent</c> header.</exception>
+  public string UserAgent
+  {
+    get => _userAgent;
+    set
+    {
+      using var probe = new HttpRequestMessage();
+      _userAgent = value is not null && probe.Headers.UserAgent.TryParseAdd(value)
+        ? value
+        : throw new ArgumentException("The value is not a valid User-Agent header.", nameof(value));
+    }
+  }
 }

@@ -27,7 +27,7 @@ public sealed class MediaFolderScanOptions
   /// <summary>
   /// Gets the default options.
   /// </summary>
-  public static MediaFolderScanOptions Default { get; } = new();
+  public static MediaFolderScanOptions Default => new();
 
   /// <summary>
   /// Gets or sets a value indicating whether subfolders are walked as well.

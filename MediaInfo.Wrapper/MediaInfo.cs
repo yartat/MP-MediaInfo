@@ -405,7 +405,6 @@ namespace MediaInfo
     private const string BrotliCommonFileName = "brotlicommon.dll";
     private const string BrotliDecFileName = "brotlidec.dll";
     private const string BrotliEncFileName = "brotlienc.dll";
-    private IntPtr _module;
 #else
     private const string MediaInfoFileName = "libmediainfo";
     private const string LibCurlFileName = "libcurl";
@@ -418,6 +417,9 @@ namespace MediaInfo
 #endif
 
     private readonly bool _mustUseAnsi;
+
+    // How many times a library has been asked to load. For the tests.
+    internal static int LibraryLoads;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MediaInfo"/> class.
@@ -462,8 +464,7 @@ namespace MediaInfo
 #endif
       LoadModule(directory, LibSshFileName);
       LoadModule(directory, LibCurlFileName);
-      _module = LoadModule(directory, MediaInfoFileName, out var loadError);
-      if (_module == IntPtr.Zero)
+      if (LoadModule(directory, MediaInfoFileName, out var loadError) == IntPtr.Zero)
       {
         // Without the module, importing from it would search the working directory and the path for a library of that
         // name, which is exactly what loading by full path avoids.
@@ -473,11 +474,10 @@ namespace MediaInfo
 
       try
       {
-        Handle = NativeMethods.MediaInfo_New();
+        _handle = new MediaInfoHandle(NativeMethods.MediaInfo_New());
       }
       catch (Exception exception)
       {
-        Handle = IntPtr.Zero;
         LoadFailure = exception.Message;
       }
     }
@@ -505,9 +505,20 @@ namespace MediaInfo
     private static IntPtr LoadModule(string directory, string fileName) =>
       LoadModule(directory, fileName, out _);
 
+    // A module stays loaded for the life of the process, so it is asked for once. A failure is not remembered.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, IntPtr> Modules =
+      new(StringComparer.OrdinalIgnoreCase);
+
     private static IntPtr LoadModule(string directory, string fileName, out int error)
     {
       var path = Path.Combine(directory, fileName);
+      if (Modules.TryGetValue(path, out var loaded))
+      {
+        error = 0;
+        return loaded;
+      }
+
+      System.Threading.Interlocked.Increment(ref LibraryLoads);
       var module = NativeMethods.LoadLibraryEx(
         path,
         IntPtr.Zero,
@@ -521,20 +532,28 @@ namespace MediaInfo
       }
 
       error = module == IntPtr.Zero ? Marshal.GetLastWin32Error() : 0;
+      if (module != IntPtr.Zero)
+      {
+        Modules[path] = module;
+      }
+
       return module;
     }
 
     private const int InvalidParameter = 87;
 #else
-    public MediaInfo()
+    private static readonly Lazy<bool> Dependencies = new(LoadDependencies);
+
+    private static bool LoadDependencies()
     {
 #if NET6_0_OR_GREATER
       // .NET 6.0 and later support native library dependencies, so we don't need to load libcurl manually. However, we still need to ensure that libcurl is
       // loaded before MediaInfo library, otherwise MediaInfo library will fail to load due to missing libcurl symbols. This is a workaround for the issue
       // in .NET 6.0 and later, which do not support native library dependencies in the same way as .NET Core 3.1 and .NET 5.0.
       var currentAssembly = typeof(MediaInfo).Assembly;
-      NativeLibrary.TryLoad(LibCurlFileName, currentAssembly, null, out var libCurl);
-      NativeLibrary.TryLoad(MediaInfoFileName, currentAssembly, null, out var libMediaInfo);
+      System.Threading.Interlocked.Increment(ref LibraryLoads);
+      NativeLibrary.TryLoad(LibCurlFileName, currentAssembly, null, out _);
+      NativeLibrary.TryLoad(MediaInfoFileName, currentAssembly, null, out _);
 #else
 #if NETSTANDARD2_1_OR_GREATER
       // Ensure that libcurl is loaded before MediaInfo library, otherwise MediaInfo library will fail to load due to missing libcurl symbols.
@@ -542,13 +561,18 @@ namespace MediaInfo
       CurlNativeMethods.curl_version();
 #endif
 #endif
+      return true;
+    }
+
+    public MediaInfo()
+    {
+      _ = Dependencies.Value;
       try
       {
-        Handle = NativeMethods.MediaInfo_New();
+        _handle = new MediaInfoHandle(NativeMethods.MediaInfo_New());
       }
       catch (Exception exception)
       {
-        Handle = IntPtr.Zero;
         LoadFailure = exception.Message;
       }
 
@@ -576,8 +600,8 @@ namespace MediaInfo
       }
 
       return _mustUseAnsi ?
-        NativeMethods.MediaInfoA_Open(Handle, fileName) :
-        NativeMethods.MediaInfo_Open(Handle, fileName);
+        NativeMethods.MediaInfoA_Open(_handle, fileName) :
+        NativeMethods.MediaInfo_Open(_handle, fileName);
     }
 
     /// <summary>
@@ -586,7 +610,10 @@ namespace MediaInfo
     /// <remarks>
     /// This property is used to access to low-level functions, such as Open_Buffer_Init, Open_Buffer_Continue, Open_Buffer_Finalize, etc. If library is not loaded successfully, this property will return IntPtr.Zero.
     /// </remarks>
-    public IntPtr Handle { get; private set; }
+    public IntPtr Handle => _handle.DangerousGetHandle();
+
+    // Zero until the library has made one, and again after Close. A call keeps it from being released until it returns.
+    private MediaInfoHandle _handle = new();
 
     /// <summary>
     /// Gets the reason the native library could not be loaded, or <see langword="null"/> when it was.
@@ -600,7 +627,7 @@ namespace MediaInfo
     /// <param name="fileOffset">The file offset.</param>
     /// <returns>Returns internal success code. If library is not loaded successfully, will return IntPtr.Zero.</returns>
     public IntPtr OpenBufferInit(long fileSize, long fileOffset) =>
-      Handle == IntPtr.Zero ? IntPtr.Zero : NativeMethods.MediaInfo_Open_Buffer_Init(Handle, fileSize, fileOffset);
+      Handle == IntPtr.Zero ? IntPtr.Zero : NativeMethods.MediaInfo_Open_Buffer_Init(_handle, fileSize, fileOffset);
 
     /// <summary>
     /// Opens the buffer continue to inform library about the buffer content.
@@ -609,7 +636,7 @@ namespace MediaInfo
     /// <param name="bufferSize">Size of the buffer.</param>
     /// <returns>Returns internal success code. If library is not loaded successfully, will return IntPtr.Zero.</returns>
     public IntPtr OpenBufferContinue(IntPtr buffer, IntPtr bufferSize) =>
-      Handle == IntPtr.Zero ? IntPtr.Zero : NativeMethods.MediaInfo_Open_Buffer_Continue(Handle, buffer, bufferSize);
+      Handle == IntPtr.Zero ? IntPtr.Zero : NativeMethods.MediaInfo_Open_Buffer_Continue(_handle, buffer, bufferSize);
 
     /// <summary>
     /// Opens the buffer continue to inform library about the buffer content by unsafe code.
@@ -618,21 +645,21 @@ namespace MediaInfo
     /// <param name="bufferSize">Size of the buffer.</param>
     /// <returns>Returns internal success code. If library is not loaded successfully, will return 0.</returns>
     public unsafe int OpenBufferContinue(byte* buffer, int bufferSize) =>
-      Handle == IntPtr.Zero ? 0 : (int) NativeMethods.MediaInfo_Open_Buffer_Continue(Handle, buffer, (IntPtr) bufferSize);
+      Handle == IntPtr.Zero ? 0 : (int) NativeMethods.MediaInfo_Open_Buffer_Continue(_handle, buffer, (IntPtr) bufferSize);
 
     /// <summary>
     /// Opens the buffer to continue to get the position to go to.
     /// </summary>
     /// <returns>Returns the position to go to. If library is not loaded successfully, will return 0.</returns>
     public long OpenBufferContinueGoToGet() =>
-      Handle == IntPtr.Zero ? 0 : NativeMethods.MediaInfo_Open_Buffer_Continue_GoTo_Get(Handle);
+      Handle == IntPtr.Zero ? 0 : NativeMethods.MediaInfo_Open_Buffer_Continue_GoTo_Get(_handle);
 
     /// <summary>
     /// Opens the buffer finalize.
     /// </summary>
     /// <returns>Returns internal success code. If library is not loaded successfully, will return IntPtr.Zero.</returns>
     public IntPtr OpenBufferFinalize() =>
-      Handle == IntPtr.Zero ? IntPtr.Zero : NativeMethods.MediaInfo_Open_Buffer_Finalize(Handle);
+      Handle == IntPtr.Zero ? IntPtr.Zero : NativeMethods.MediaInfo_Open_Buffer_Finalize(_handle);
 
     /// <summary>
     /// Closes the opened media, leaving the handle available to open another one.
@@ -641,7 +668,7 @@ namespace MediaInfo
     {
       if (Handle != IntPtr.Zero)
       {
-        NativeMethods.MediaInfo_Close(Handle);
+        NativeMethods.MediaInfo_Close(_handle);
       }
     }
 
@@ -650,11 +677,9 @@ namespace MediaInfo
     /// </summary>
     public void Close()
     {
-      if (Handle != IntPtr.Zero)
-      {
-        NativeMethods.MediaInfo_Delete(Handle);
-        Handle = IntPtr.Zero;
-      }
+      var released = _handle;
+      _handle = new MediaInfoHandle();
+      released.Dispose();
     }
 
     /// <summary>
@@ -671,8 +696,8 @@ namespace MediaInfo
       }
 
       return _mustUseAnsi ?
-        NativeMethods.MediaInfoA_Inform(Handle, IntPtr.Zero) :
-        NativeMethods.MediaInfo_Inform(Handle, IntPtr.Zero);
+        NativeMethods.MediaInfoA_Inform(_handle, IntPtr.Zero) :
+        NativeMethods.MediaInfo_Inform(_handle, IntPtr.Zero);
     }
 
     /// <summary>
@@ -695,14 +720,14 @@ namespace MediaInfo
 
       return _mustUseAnsi ?
         NativeMethods.MediaInfoA_Get(
-          Handle,
+          _handle,
           (IntPtr)streamKind,
           (IntPtr)streamNumber,
           parameter,
           (IntPtr)kindOfInfo,
           (IntPtr)kindOfSearch) :
         NativeMethods.MediaInfo_Get(
-          Handle,
+          _handle,
           (IntPtr)streamKind,
           (IntPtr)streamNumber,
           parameter,
@@ -739,8 +764,8 @@ namespace MediaInfo
 
     private string GetByNumber(StreamKind streamKind, int streamNumber, int parameter, InfoKind kindOfInfo) =>
       _mustUseAnsi ?
-        NativeMethods.MediaInfoA_GetI(Handle, (IntPtr)streamKind, (IntPtr)streamNumber, (IntPtr)parameter, (IntPtr)kindOfInfo) :
-        NativeMethods.MediaInfo_GetI(Handle, (IntPtr)streamKind, (IntPtr)streamNumber, (IntPtr)parameter, (IntPtr)kindOfInfo);
+        NativeMethods.MediaInfoA_GetI(_handle, (IntPtr)streamKind, (IntPtr)streamNumber, (IntPtr)parameter, (IntPtr)kindOfInfo) :
+        NativeMethods.MediaInfo_GetI(_handle, (IntPtr)streamKind, (IntPtr)streamNumber, (IntPtr)parameter, (IntPtr)kindOfInfo);
 
     /// <summary>
     /// Gets options value by the specified option name and value. If library is not loaded successfully, will return empty string.
@@ -758,8 +783,8 @@ namespace MediaInfo
       }
 
       return _mustUseAnsi ?
-        NativeMethods.MediaInfoA_Option(Handle, option, value) :
-        NativeMethods.MediaInfo_Option(Handle, option, value);
+        NativeMethods.MediaInfoA_Option(_handle, option, value) :
+        NativeMethods.MediaInfo_Option(_handle, option, value);
     }
 
     /// <summary>
@@ -769,7 +794,7 @@ namespace MediaInfo
     /// Returns the current state in case library loaded successfully; elsewhere will return IntPtr.Zero.
     /// </returns>
     public IntPtr StateGet() =>
-      Handle == IntPtr.Zero ? IntPtr.Zero : NativeMethods.MediaInfo_State_Get(Handle);
+      Handle == IntPtr.Zero ? IntPtr.Zero : NativeMethods.MediaInfo_State_Get(_handle);
 
     /// <summary>
     /// Gets count of items in stream by stream kind and stream number. If library is not loaded successfully, will return 0.
@@ -780,7 +805,7 @@ namespace MediaInfo
     /// Returns the count of items in case library loaded successfully; elsewhere will return 0.
     /// </returns>
     public int CountGet(StreamKind streamKind, int streamNumber) =>
-      Handle == IntPtr.Zero ? 0 : (int)NativeMethods.MediaInfo_Count_Get(Handle, (IntPtr)streamKind, (IntPtr)streamNumber);
+      Handle == IntPtr.Zero ? 0 : (int)NativeMethods.MediaInfo_Count_Get(_handle, (IntPtr)streamKind, (IntPtr)streamNumber);
 
     /// <summary>
     /// Gets the specified parameter value in the stream by parameter name and kind of information to return. If library is not loaded successfully, will return empty string.
@@ -857,13 +882,6 @@ namespace MediaInfo
     protected virtual void Dispose(bool disposing)
     {
       Close();
-#if NETFRAMEWORK
-      if (_module != IntPtr.Zero)
-      {
-        NativeMethods.FreeLibrary(_module);
-        _module = IntPtr.Zero;
-      }
-#endif
     }
   }
 
@@ -874,7 +892,7 @@ namespace MediaInfo
   public class MediaInfoList : IDisposable
   {
     private readonly bool _useAnsiStrings;
-    private IntPtr _handle;
+    private MediaInfoListHandle _list;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MediaInfoList"/> class.
@@ -883,7 +901,7 @@ namespace MediaInfo
     public MediaInfoList(bool useAnsiStrings)
     {
       _useAnsiStrings = useAnsiStrings;
-      _handle = NativeMethods.MediaInfoList_New();
+      _list = new MediaInfoListHandle(NativeMethods.MediaInfoList_New());
     }
 
     /// <summary>
@@ -908,15 +926,15 @@ namespace MediaInfo
     /// </remarks>
     public int Open(string fileName, InfoFileOptions options) =>
       _useAnsiStrings ?
-        (int)NativeMethods.MediaInfoListA_Open(_handle, fileName, (IntPtr)options) :
-        (int)NativeMethods.MediaInfoList_Open(_handle, fileName, (IntPtr)options);
+        (int)NativeMethods.MediaInfoListA_Open(_list, fileName, (IntPtr)options) :
+        (int)NativeMethods.MediaInfoList_Open(_list, fileName, (IntPtr)options);
 
     /// <summary>
     /// Closes the specified file position in the list. If library is not loaded successfully, will do nothing.
     /// </summary>
     /// <param name="filePos">The file position to close. If filePos is -1, all file positions will be closed.</param>
     public void Close(int filePos) =>
-      NativeMethods.MediaInfoList_Close(_handle, (IntPtr)filePos);
+      NativeMethods.MediaInfoList_Close(_list, (IntPtr)filePos);
 
     /// <summary>
     /// Informs the specified file position.
@@ -927,8 +945,8 @@ namespace MediaInfo
     /// </returns>
     public string Inform(int filePos) =>
       _useAnsiStrings ?
-        NativeMethods.MediaInfoListA_Inform(_handle, (IntPtr)filePos, IntPtr.Zero) :
-        NativeMethods.MediaInfoList_Inform(_handle, (IntPtr)filePos, IntPtr.Zero);
+        NativeMethods.MediaInfoListA_Inform(_list, (IntPtr)filePos, IntPtr.Zero) :
+        NativeMethods.MediaInfoList_Inform(_list, (IntPtr)filePos, IntPtr.Zero);
 
     /// <summary>
     /// Gets the property value in specified file position by stream and property name.
@@ -944,8 +962,8 @@ namespace MediaInfo
     /// </returns>
     public string Get(int filePos, StreamKind streamKind, int streamNumber, string parameter, InfoKind kindOfInfo, InfoKind kindOfSearch) =>
       _useAnsiStrings ?
-        NativeMethods.MediaInfoListA_Get(_handle, (IntPtr)filePos, (IntPtr)streamKind, (IntPtr)streamNumber, parameter, (IntPtr)kindOfInfo, (IntPtr)kindOfSearch) :
-        NativeMethods.MediaInfoList_Get(_handle, (IntPtr)filePos, (IntPtr)streamKind, (IntPtr)streamNumber, parameter, (IntPtr)kindOfInfo, (IntPtr)kindOfSearch);
+        NativeMethods.MediaInfoListA_Get(_list, (IntPtr)filePos, (IntPtr)streamKind, (IntPtr)streamNumber, parameter, (IntPtr)kindOfInfo, (IntPtr)kindOfSearch) :
+        NativeMethods.MediaInfoList_Get(_list, (IntPtr)filePos, (IntPtr)streamKind, (IntPtr)streamNumber, parameter, (IntPtr)kindOfInfo, (IntPtr)kindOfSearch);
 
     /// <summary>
     /// Gets the property value in specified file position by stream and property index.
@@ -960,8 +978,8 @@ namespace MediaInfo
     /// </returns>
     public string Get(int filePos, StreamKind streamKind, int streamNumber, int parameter, InfoKind kindOfInfo) =>
       _useAnsiStrings ?
-        NativeMethods.MediaInfoListA_GetI(_handle, (IntPtr)filePos, (IntPtr)streamKind, (IntPtr)streamNumber, (IntPtr)parameter, (IntPtr)kindOfInfo) :
-        NativeMethods.MediaInfoList_GetI(_handle, (IntPtr)filePos, (IntPtr)streamKind, (IntPtr)streamNumber, (IntPtr)parameter, (IntPtr)kindOfInfo);
+        NativeMethods.MediaInfoListA_GetI(_list, (IntPtr)filePos, (IntPtr)streamKind, (IntPtr)streamNumber, (IntPtr)parameter, (IntPtr)kindOfInfo) :
+        NativeMethods.MediaInfoList_GetI(_list, (IntPtr)filePos, (IntPtr)streamKind, (IntPtr)streamNumber, (IntPtr)parameter, (IntPtr)kindOfInfo);
 
     /// <summary>
     /// Sets options value by the specified option name.
@@ -973,8 +991,8 @@ namespace MediaInfo
     /// </returns>
     public string Option(string option, string value) =>
       _useAnsiStrings ?
-        NativeMethods.MediaInfoListA_Option(_handle, option, value) :
-        NativeMethods.MediaInfoList_Option(_handle, option, value);
+        NativeMethods.MediaInfoListA_Option(_list, option, value) :
+        NativeMethods.MediaInfoList_Option(_list, option, value);
 
     /// <summary>
     /// Gets current state.
@@ -983,7 +1001,7 @@ namespace MediaInfo
     /// Returns the current state in case library loaded successfully; elsewhere will return IntPtr.Zero.
     /// </returns>
     public int StateGet() =>
-      (int)NativeMethods.MediaInfoList_State_Get(_handle);
+      (int)NativeMethods.MediaInfoList_State_Get(_list);
 
     /// <summary>
     /// Gets count of items in file position and stream.
@@ -995,7 +1013,7 @@ namespace MediaInfo
     /// Returns the count of items in the specified file position and stream in case library loaded successfully; elsewhere will return 0.
     /// </returns>
     public int CountGet(int filePos, StreamKind streamKind, int streamNumber) =>
-      (int)NativeMethods.MediaInfoList_Count_Get(_handle, (IntPtr)filePos, (IntPtr)streamKind, (IntPtr)streamNumber);
+      (int)NativeMethods.MediaInfoList_Count_Get(_list, (IntPtr)filePos, (IntPtr)streamKind, (IntPtr)streamNumber);
 
     /// <summary>
     /// Opens the specified file name to access to media stream data in the list with default options (InfoFileOptions.Nothing).
@@ -1084,11 +1102,9 @@ namespace MediaInfo
     /// <param name="disposing">true to release both managed and unmanaged resources; false to release only unmanaged resources.</param>
     protected virtual void Dispose(bool disposing)
     {
-      if (_handle != IntPtr.Zero)
-      {
-        NativeMethods.MediaInfoList_Delete(_handle);
-        _handle = IntPtr.Zero;
-      }
+      var released = _list;
+      _list = new MediaInfoListHandle();
+      released.Dispose();
     }
   }
 }

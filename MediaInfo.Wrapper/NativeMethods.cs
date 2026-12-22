@@ -2094,14 +2094,14 @@ namespace MediaInfo
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern void MediaInfo_Delete(IntPtr handle);
+    internal static extern void MediaInfo_Delete(IntPtr released);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial void MediaInfo_Delete(IntPtr handle);
+    internal static partial void MediaInfo_Delete(IntPtr released);
 #else
     [DllImport("libmediainfo")]
-    internal static extern void MediaInfo_Delete(IntPtr handle);
+    internal static extern void MediaInfo_Delete(IntPtr released);
 #endif
 #endif
 
@@ -2162,91 +2162,91 @@ namespace MediaInfo
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     internal static extern IntPtr MediaInfo_Open(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.LPWStr)] string fileName);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     internal static partial IntPtr MediaInfo_Open(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalUsing(typeof(UnicodeWCharStringMarshaller))] string fileName);
 #else
     [DllImport("libmediainfo")]
     internal static extern IntPtr MediaInfo_Open(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(WCharTStringMarshaller))] string fileName);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfoA_Open(IntPtr handle, [MarshalAs(UnmanagedType.LPStr)] string fileName);
+    internal static extern IntPtr MediaInfoA_Open(MediaInfoHandle handle, [MarshalAs(UnmanagedType.LPStr)] string fileName);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfoA_Open(IntPtr handle, [MarshalAs(UnmanagedType.LPStr)] string fileName);
+    internal static partial IntPtr MediaInfoA_Open(MediaInfoHandle handle, [MarshalAs(UnmanagedType.LPStr)] string fileName);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfoA_Open(IntPtr handle, [MarshalAs(UnmanagedType.LPStr)] string fileName);
+    internal static extern IntPtr MediaInfoA_Open(MediaInfoHandle handle, [MarshalAs(UnmanagedType.LPStr)] string fileName);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfo_Open_Buffer_Init(IntPtr handle, long fileSize, long fileOffset);
+    internal static extern IntPtr MediaInfo_Open_Buffer_Init(MediaInfoHandle handle, long fileSize, long fileOffset);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfo_Open_Buffer_Init(IntPtr handle, long fileSize, long fileOffset);
+    internal static partial IntPtr MediaInfo_Open_Buffer_Init(MediaInfoHandle handle, long fileSize, long fileOffset);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfo_Open_Buffer_Init(IntPtr handle, long fileSize, long fileOffset);
+    internal static extern IntPtr MediaInfo_Open_Buffer_Init(MediaInfoHandle handle, long fileSize, long fileOffset);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfoA_Open(IntPtr handle, long fileSize, long fileOffset);
+    internal static extern IntPtr MediaInfoA_Open(MediaInfoHandle handle, long fileSize, long fileOffset);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfoA_Open(IntPtr handle, long fileSize, long fileOffset);
+    internal static partial IntPtr MediaInfoA_Open(MediaInfoHandle handle, long fileSize, long fileOffset);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfoA_Open(IntPtr handle, long fileSize, long fileOffset);
+    internal static extern IntPtr MediaInfoA_Open(MediaInfoHandle handle, long fileSize, long fileOffset);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfo_Open_Buffer_Continue(IntPtr handle, IntPtr buffer, IntPtr bufferSize);
+    internal static extern IntPtr MediaInfo_Open_Buffer_Continue(MediaInfoHandle handle, IntPtr buffer, IntPtr bufferSize);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfo_Open_Buffer_Continue(IntPtr handle, IntPtr buffer, IntPtr bufferSize);
+    internal static partial IntPtr MediaInfo_Open_Buffer_Continue(MediaInfoHandle handle, IntPtr buffer, IntPtr bufferSize);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfo_Open_Buffer_Continue(IntPtr handle, IntPtr buffer, IntPtr bufferSize);
+    internal static extern IntPtr MediaInfo_Open_Buffer_Continue(MediaInfoHandle handle, IntPtr buffer, IntPtr bufferSize);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal unsafe static extern IntPtr MediaInfo_Open_Buffer_Continue(IntPtr handle, byte* buffer, IntPtr bufferSize);
+    internal unsafe static extern IntPtr MediaInfo_Open_Buffer_Continue(MediaInfoHandle handle, byte* buffer, IntPtr bufferSize);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal unsafe static partial IntPtr MediaInfo_Open_Buffer_Continue(IntPtr handle, byte* buffer, IntPtr bufferSize);
+    internal unsafe static partial IntPtr MediaInfo_Open_Buffer_Continue(MediaInfoHandle handle, byte* buffer, IntPtr bufferSize);
 #else
     [DllImport("libmediainfo")]
-    internal unsafe static extern IntPtr MediaInfo_Open_Buffer_Continue(IntPtr handle, byte* buffer, IntPtr bufferSize);
+    internal unsafe static extern IntPtr MediaInfo_Open_Buffer_Continue(MediaInfoHandle handle, byte* buffer, IntPtr bufferSize);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     internal static extern IntPtr MediaInfoA_Open_Buffer_Continue(
-      IntPtr handle,
+      MediaInfoHandle handle,
       long fileSize,
       byte[] buffer,
       IntPtr bufferSize);
@@ -2254,14 +2254,14 @@ namespace MediaInfo
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     internal static partial IntPtr MediaInfoA_Open_Buffer_Continue(
-      IntPtr handle,
+      MediaInfoHandle handle,
       long fileSize,
       byte[] buffer,
       IntPtr bufferSize);
 #else
     [DllImport("libmediainfo")]
     internal static extern IntPtr MediaInfoA_Open_Buffer_Continue(
-      IntPtr handle,
+      MediaInfoHandle handle,
       long fileSize,
       byte[] buffer,
       IntPtr bufferSize);
@@ -2270,125 +2270,125 @@ namespace MediaInfo
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern long MediaInfo_Open_Buffer_Continue_GoTo_Get(IntPtr handle);
+    internal static extern long MediaInfo_Open_Buffer_Continue_GoTo_Get(MediaInfoHandle handle);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial long MediaInfo_Open_Buffer_Continue_GoTo_Get(IntPtr handle);
+    internal static partial long MediaInfo_Open_Buffer_Continue_GoTo_Get(MediaInfoHandle handle);
 #else
     [DllImport("libmediainfo")]
-    internal static extern long MediaInfo_Open_Buffer_Continue_GoTo_Get(IntPtr handle);
+    internal static extern long MediaInfo_Open_Buffer_Continue_GoTo_Get(MediaInfoHandle handle);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern long MediaInfoA_Open_Buffer_Continue_GoTo_Get(IntPtr handle);
+    internal static extern long MediaInfoA_Open_Buffer_Continue_GoTo_Get(MediaInfoHandle handle);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial long MediaInfoA_Open_Buffer_Continue_GoTo_Get(IntPtr handle);
+    internal static partial long MediaInfoA_Open_Buffer_Continue_GoTo_Get(MediaInfoHandle handle);
 #else
     [DllImport("libmediainfo")]
-    internal static extern long MediaInfoA_Open_Buffer_Continue_GoTo_Get(IntPtr handle);
+    internal static extern long MediaInfoA_Open_Buffer_Continue_GoTo_Get(MediaInfoHandle handle);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfo_Open_Buffer_Finalize(IntPtr handle);
+    internal static extern IntPtr MediaInfo_Open_Buffer_Finalize(MediaInfoHandle handle);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfo_Open_Buffer_Finalize(IntPtr handle);
+    internal static partial IntPtr MediaInfo_Open_Buffer_Finalize(MediaInfoHandle handle);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfo_Open_Buffer_Finalize(IntPtr handle);
+    internal static extern IntPtr MediaInfo_Open_Buffer_Finalize(MediaInfoHandle handle);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfoA_Open_Buffer_Finalize(IntPtr handle);
+    internal static extern IntPtr MediaInfoA_Open_Buffer_Finalize(MediaInfoHandle handle);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfoA_Open_Buffer_Finalize(IntPtr handle);
+    internal static partial IntPtr MediaInfoA_Open_Buffer_Finalize(MediaInfoHandle handle);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfoA_Open_Buffer_Finalize(IntPtr handle);
+    internal static extern IntPtr MediaInfoA_Open_Buffer_Finalize(MediaInfoHandle handle);
 #endif
 #endif
 
     // Begin/End buffers are byte pointers regardless of char width, so no MediaInfoA_Open_Buffer variant is needed.
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfo_Open_Buffer(IntPtr handle, IntPtr begin, IntPtr beginSize, IntPtr end, IntPtr endSize);
+    internal static extern IntPtr MediaInfo_Open_Buffer(MediaInfoHandle handle, IntPtr begin, IntPtr beginSize, IntPtr end, IntPtr endSize);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfo_Open_Buffer(IntPtr handle, IntPtr begin, IntPtr beginSize, IntPtr end, IntPtr endSize);
+    internal static partial IntPtr MediaInfo_Open_Buffer(MediaInfoHandle handle, IntPtr begin, IntPtr beginSize, IntPtr end, IntPtr endSize);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfo_Open_Buffer(IntPtr handle, IntPtr begin, IntPtr beginSize, IntPtr end, IntPtr endSize);
+    internal static extern IntPtr MediaInfo_Open_Buffer(MediaInfoHandle handle, IntPtr begin, IntPtr beginSize, IntPtr end, IntPtr endSize);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfo_Open_NextPacket(IntPtr handle);
+    internal static extern IntPtr MediaInfo_Open_NextPacket(MediaInfoHandle handle);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfo_Open_NextPacket(IntPtr handle);
+    internal static partial IntPtr MediaInfo_Open_NextPacket(MediaInfoHandle handle);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfo_Open_NextPacket(IntPtr handle);
+    internal static extern IntPtr MediaInfo_Open_NextPacket(MediaInfoHandle handle);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern void MediaInfo_Close(IntPtr handle);
+    internal static extern void MediaInfo_Close(MediaInfoHandle handle);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial void MediaInfo_Close(IntPtr handle);
+    internal static partial void MediaInfo_Close(MediaInfoHandle handle);
 #else
     [DllImport("libmediainfo")]
-    internal static extern void MediaInfo_Close(IntPtr handle);
+    internal static extern void MediaInfo_Close(MediaInfoHandle handle);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedUnicodeStringMarshaller))]
-    internal static extern string MediaInfo_Inform(IntPtr handle, IntPtr reserved);
+    internal static extern string MediaInfo_Inform(MediaInfoHandle handle, IntPtr reserved);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedWCharTStringMarshaller))]
-    internal static partial string MediaInfo_Inform(IntPtr handle, IntPtr reserved);
+    internal static partial string MediaInfo_Inform(MediaInfoHandle handle, IntPtr reserved);
 #else
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedWCharTStringMarshaller))]
-    internal static extern string MediaInfo_Inform(IntPtr handle, IntPtr reserved);
+    internal static extern string MediaInfo_Inform(MediaInfoHandle handle, IntPtr reserved);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
-    internal static extern string MediaInfoA_Inform(IntPtr handle, IntPtr reserved);
+    internal static extern string MediaInfoA_Inform(MediaInfoHandle handle, IntPtr reserved);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedAnsiStringMarshaller))]
-    internal static partial string MediaInfoA_Inform(IntPtr handle, IntPtr reserved);
+    internal static partial string MediaInfoA_Inform(MediaInfoHandle handle, IntPtr reserved);
 #else
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
-    internal static extern string MediaInfoA_Inform(IntPtr handle, IntPtr reserved);
+    internal static extern string MediaInfoA_Inform(MediaInfoHandle handle, IntPtr reserved);
 #endif
 #endif
 
@@ -2396,7 +2396,7 @@ namespace MediaInfo
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedUnicodeStringMarshaller))]
     internal static extern string MediaInfo_GetI(
-      IntPtr handle,
+      MediaInfoHandle handle,
       IntPtr streamKind,
       IntPtr streamNumber,
       IntPtr parameter,
@@ -2406,7 +2406,7 @@ namespace MediaInfo
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedWCharTStringMarshaller))]
     internal static partial string MediaInfo_GetI(
-      IntPtr handle,
+      MediaInfoHandle handle,
       IntPtr streamKind,
       IntPtr streamNumber,
       IntPtr parameter,
@@ -2415,7 +2415,7 @@ namespace MediaInfo
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedWCharTStringMarshaller))]
     internal static extern string MediaInfo_GetI(
-      IntPtr handle,
+      MediaInfoHandle handle,
       IntPtr streamKind,
       IntPtr streamNumber,
       IntPtr parameter,
@@ -2427,7 +2427,7 @@ namespace MediaInfo
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
     internal static extern string MediaInfoA_GetI(
-      IntPtr handle,
+      MediaInfoHandle handle,
       IntPtr streamKind,
       IntPtr streamNumber,
       IntPtr parameter,
@@ -2437,7 +2437,7 @@ namespace MediaInfo
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedAnsiStringMarshaller))]
     internal static partial string MediaInfoA_GetI(
-      IntPtr handle,
+      MediaInfoHandle handle,
       IntPtr streamKind,
       IntPtr streamNumber,
       IntPtr parameter,
@@ -2446,7 +2446,7 @@ namespace MediaInfo
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
     internal static extern string MediaInfoA_GetI(
-      IntPtr handle,
+      MediaInfoHandle handle,
       IntPtr streamKind,
       IntPtr streamNumber,
       IntPtr parameter,
@@ -2458,7 +2458,7 @@ namespace MediaInfo
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedUnicodeStringMarshaller))]
     internal static extern string MediaInfo_Get(
-      IntPtr handle,
+      MediaInfoHandle handle,
       IntPtr streamKind,
       IntPtr streamNumber,
       [MarshalAs(UnmanagedType.LPWStr)] string parameter,
@@ -2469,7 +2469,7 @@ namespace MediaInfo
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedWCharTStringMarshaller))]
     internal static partial string MediaInfo_Get(
-      IntPtr handle,
+      MediaInfoHandle handle,
       IntPtr streamKind,
       IntPtr streamNumber,
       [MarshalUsing(typeof(UnicodeWCharStringMarshaller))] string parameter,
@@ -2479,7 +2479,7 @@ namespace MediaInfo
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedWCharTStringMarshaller))]
     internal static extern string MediaInfo_Get(
-      IntPtr handle,
+      MediaInfoHandle handle,
       IntPtr streamKind,
       IntPtr streamNumber,
       [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(WCharTStringMarshaller))] string parameter,
@@ -2492,7 +2492,7 @@ namespace MediaInfo
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
     internal static extern string MediaInfoA_Get(
-      IntPtr handle,
+      MediaInfoHandle handle,
       IntPtr streamKind,
       IntPtr streamNumber,
       [MarshalAs(UnmanagedType.LPStr)] string parameter,
@@ -2503,7 +2503,7 @@ namespace MediaInfo
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedAnsiStringMarshaller))]
     internal static partial string MediaInfoA_Get(
-      IntPtr handle,
+      MediaInfoHandle handle,
       IntPtr streamKind,
       IntPtr streamNumber,
       [MarshalAs(UnmanagedType.LPStr)] string parameter,
@@ -2513,7 +2513,7 @@ namespace MediaInfo
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
     internal static extern string MediaInfoA_Get(
-      IntPtr handle,
+      MediaInfoHandle handle,
       IntPtr streamKind,
       IntPtr streamNumber,
       [MarshalAs(UnmanagedType.LPStr)] string parameter,
@@ -2526,7 +2526,7 @@ namespace MediaInfo
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedUnicodeStringMarshaller))]
     internal static extern string MediaInfo_Option(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.LPWStr)] string option,
       [MarshalAs(UnmanagedType.LPWStr)] string value);
 #else
@@ -2534,14 +2534,14 @@ namespace MediaInfo
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedWCharTStringMarshaller))]
     internal static partial string MediaInfo_Option(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalUsing(typeof(UnicodeWCharStringMarshaller))] string option,
       [MarshalUsing(typeof(UnicodeWCharStringMarshaller))] string value);
 #else
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedWCharTStringMarshaller))]
     internal static extern string MediaInfo_Option(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(WCharTStringMarshaller))] string option,
       [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(WCharTStringMarshaller))] string value);
 #endif
@@ -2551,7 +2551,7 @@ namespace MediaInfo
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
     internal static extern string MediaInfoA_Option(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string option,
       [MarshalAs(UnmanagedType.LPStr)] string value);
 #else
@@ -2559,14 +2559,14 @@ namespace MediaInfo
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedAnsiStringMarshaller))]
     internal static partial string MediaInfoA_Option(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string option,
       [MarshalAs(UnmanagedType.LPStr)] string value);
 #else
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
     internal static extern string MediaInfoA_Option(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string option,
       [MarshalAs(UnmanagedType.LPStr)] string value);
 #endif
@@ -2575,79 +2575,79 @@ namespace MediaInfo
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     internal static extern IntPtr MediaInfo_Output_Buffer_Get(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.LPWStr)] string value);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     internal static partial IntPtr MediaInfo_Output_Buffer_Get(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalUsing(typeof(UnicodeWCharStringMarshaller))] string value);
 #else
     [DllImport("libmediainfo")]
     internal static extern IntPtr MediaInfo_Output_Buffer_Get(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(WCharTStringMarshaller))] string value);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfoA_Output_Buffer_Get(IntPtr handle, [MarshalAs(UnmanagedType.LPStr)] string value);
+    internal static extern IntPtr MediaInfoA_Output_Buffer_Get(MediaInfoHandle handle, [MarshalAs(UnmanagedType.LPStr)] string value);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfoA_Output_Buffer_Get(IntPtr handle, [MarshalAs(UnmanagedType.LPStr)] string value);
+    internal static partial IntPtr MediaInfoA_Output_Buffer_Get(MediaInfoHandle handle, [MarshalAs(UnmanagedType.LPStr)] string value);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfoA_Output_Buffer_Get(IntPtr handle, [MarshalAs(UnmanagedType.LPStr)] string value);
+    internal static extern IntPtr MediaInfoA_Output_Buffer_Get(MediaInfoHandle handle, [MarshalAs(UnmanagedType.LPStr)] string value);
 #endif
 #endif
 
     // No string parameters, so no MediaInfoA_Output_Buffer_GetI variant is needed.
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfo_Output_Buffer_GetI(IntPtr handle, IntPtr pos);
+    internal static extern IntPtr MediaInfo_Output_Buffer_GetI(MediaInfoHandle handle, IntPtr pos);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfo_Output_Buffer_GetI(IntPtr handle, IntPtr pos);
+    internal static partial IntPtr MediaInfo_Output_Buffer_GetI(MediaInfoHandle handle, IntPtr pos);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfo_Output_Buffer_GetI(IntPtr handle, IntPtr pos);
+    internal static extern IntPtr MediaInfo_Output_Buffer_GetI(MediaInfoHandle handle, IntPtr pos);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfo_State_Get(IntPtr handle);
+    internal static extern IntPtr MediaInfo_State_Get(MediaInfoHandle handle);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfo_State_Get(IntPtr handle);
+    internal static partial IntPtr MediaInfo_State_Get(MediaInfoHandle handle);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfo_State_Get(IntPtr handle);
+    internal static extern IntPtr MediaInfo_State_Get(MediaInfoHandle handle);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfo_Count_Get(IntPtr handle, IntPtr streamKind, IntPtr streamNumber);
+    internal static extern IntPtr MediaInfo_Count_Get(MediaInfoHandle handle, IntPtr streamKind, IntPtr streamNumber);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfo_Count_Get(IntPtr handle, IntPtr streamKind, IntPtr streamNumber);
+    internal static partial IntPtr MediaInfo_Count_Get(MediaInfoHandle handle, IntPtr streamKind, IntPtr streamNumber);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfo_Count_Get(IntPtr handle, IntPtr streamKind, IntPtr streamNumber);
+    internal static extern IntPtr MediaInfo_Count_Get(MediaInfoHandle handle, IntPtr streamKind, IntPtr streamNumber);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     internal static extern IntPtr MediaInfo_SetI(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.LPWStr)] string toSet,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2657,7 +2657,7 @@ namespace MediaInfo
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     internal static partial IntPtr MediaInfo_SetI(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalUsing(typeof(UnicodeWCharStringMarshaller))] string toSet,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2666,7 +2666,7 @@ namespace MediaInfo
 #else
     [DllImport("libmediainfo")]
     internal static extern IntPtr MediaInfo_SetI(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(WCharTStringMarshaller))] string toSet,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2678,7 +2678,7 @@ namespace MediaInfo
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     internal static extern IntPtr MediaInfoA_SetI(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string toSet,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2688,7 +2688,7 @@ namespace MediaInfo
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     internal static partial IntPtr MediaInfoA_SetI(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string toSet,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2697,7 +2697,7 @@ namespace MediaInfo
 #else
     [DllImport("libmediainfo")]
     internal static extern IntPtr MediaInfoA_SetI(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string toSet,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2709,7 +2709,7 @@ namespace MediaInfo
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     internal static extern IntPtr MediaInfo_Set(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.LPWStr)] string toSet,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2719,7 +2719,7 @@ namespace MediaInfo
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     internal static partial IntPtr MediaInfo_Set(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalUsing(typeof(UnicodeWCharStringMarshaller))] string toSet,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2728,7 +2728,7 @@ namespace MediaInfo
 #else
     [DllImport("libmediainfo")]
     internal static extern IntPtr MediaInfo_Set(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(WCharTStringMarshaller))] string toSet,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2740,7 +2740,7 @@ namespace MediaInfo
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     internal static extern IntPtr MediaInfoA_Set(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string toSet,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2750,7 +2750,7 @@ namespace MediaInfo
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     internal static partial IntPtr MediaInfoA_Set(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string toSet,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2759,7 +2759,7 @@ namespace MediaInfo
 #else
     [DllImport("libmediainfo")]
     internal static extern IntPtr MediaInfoA_Set(
-      IntPtr handle,
+      MediaInfoHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string toSet,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2771,14 +2771,14 @@ namespace MediaInfo
     // No string parameters, so no MediaInfoA_Save variant is needed.
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfo_Save(IntPtr handle);
+    internal static extern IntPtr MediaInfo_Save(MediaInfoHandle handle);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfo_Save(IntPtr handle);
+    internal static partial IntPtr MediaInfo_Save(MediaInfoHandle handle);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfo_Save(IntPtr handle);
+    internal static extern IntPtr MediaInfo_Save(MediaInfoHandle handle);
 #endif
 #endif
 
@@ -2797,14 +2797,14 @@ namespace MediaInfo
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern void MediaInfoList_Delete(IntPtr handle);
+    internal static extern void MediaInfoList_Delete(IntPtr released);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial void MediaInfoList_Delete(IntPtr handle);
+    internal static partial void MediaInfoList_Delete(IntPtr released);
 #else
     [DllImport("libmediainfo")]
-    internal static extern void MediaInfoList_Delete(IntPtr handle);
+    internal static extern void MediaInfoList_Delete(IntPtr released);
 #endif
 #endif
 
@@ -2849,20 +2849,20 @@ namespace MediaInfo
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     internal static extern IntPtr MediaInfoList_Open(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPWStr)] string fileName,
       IntPtr options);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     internal static partial IntPtr MediaInfoList_Open(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalUsing(typeof(UnicodeWCharStringMarshaller))] string fileName,
       IntPtr options);
 #else
     [DllImport("libmediainfo")]
     internal static extern IntPtr MediaInfoList_Open(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(WCharTStringMarshaller))] string fileName,
       IntPtr options);
 #endif
@@ -2871,20 +2871,20 @@ namespace MediaInfo
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     internal static extern IntPtr MediaInfoListA_Open(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string fileName,
       IntPtr options);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     internal static partial IntPtr MediaInfoListA_Open(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string fileName,
       IntPtr options);
 #else
     [DllImport("libmediainfo")]
     internal static extern IntPtr MediaInfoListA_Open(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string fileName,
       IntPtr options);
 #endif
@@ -2892,59 +2892,59 @@ namespace MediaInfo
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfoList_Open_Buffer(IntPtr handle, IntPtr begin, IntPtr beginSize, IntPtr end, IntPtr endSize);
+    internal static extern IntPtr MediaInfoList_Open_Buffer(MediaInfoListHandle handle, IntPtr begin, IntPtr beginSize, IntPtr end, IntPtr endSize);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfoList_Open_Buffer(IntPtr handle, IntPtr begin, IntPtr beginSize, IntPtr end, IntPtr endSize);
+    internal static partial IntPtr MediaInfoList_Open_Buffer(MediaInfoListHandle handle, IntPtr begin, IntPtr beginSize, IntPtr end, IntPtr endSize);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfoList_Open_Buffer(IntPtr handle, IntPtr begin, IntPtr beginSize, IntPtr end, IntPtr endSize);
+    internal static extern IntPtr MediaInfoList_Open_Buffer(MediaInfoListHandle handle, IntPtr begin, IntPtr beginSize, IntPtr end, IntPtr endSize);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern void MediaInfoList_Close(IntPtr handle, IntPtr filePos);
+    internal static extern void MediaInfoList_Close(MediaInfoListHandle handle, IntPtr filePos);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial void MediaInfoList_Close(IntPtr handle, IntPtr filePos);
+    internal static partial void MediaInfoList_Close(MediaInfoListHandle handle, IntPtr filePos);
 #else
     [DllImport("libmediainfo")]
-    internal static extern void MediaInfoList_Close(IntPtr handle, IntPtr filePos);
+    internal static extern void MediaInfoList_Close(MediaInfoListHandle handle, IntPtr filePos);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedUnicodeStringMarshaller))]
-    internal static extern string MediaInfoList_Inform(IntPtr handle, IntPtr filePos, IntPtr reserved);
+    internal static extern string MediaInfoList_Inform(MediaInfoListHandle handle, IntPtr filePos, IntPtr reserved);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedWCharTStringMarshaller))]
-    internal static partial string MediaInfoList_Inform(IntPtr handle, IntPtr filePos, IntPtr reserved);
+    internal static partial string MediaInfoList_Inform(MediaInfoListHandle handle, IntPtr filePos, IntPtr reserved);
 #else
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedWCharTStringMarshaller))]
-    internal static extern string MediaInfoList_Inform(IntPtr handle, IntPtr filePos, IntPtr reserved);
+    internal static extern string MediaInfoList_Inform(MediaInfoListHandle handle, IntPtr filePos, IntPtr reserved);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
-    internal static extern string MediaInfoListA_Inform(IntPtr handle, IntPtr filePos, IntPtr reserved);
+    internal static extern string MediaInfoListA_Inform(MediaInfoListHandle handle, IntPtr filePos, IntPtr reserved);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedAnsiStringMarshaller))]
-    internal static partial string MediaInfoListA_Inform(IntPtr handle, IntPtr filePos, IntPtr reserved);
+    internal static partial string MediaInfoListA_Inform(MediaInfoListHandle handle, IntPtr filePos, IntPtr reserved);
 #else
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
-    internal static extern string MediaInfoListA_Inform(IntPtr handle, IntPtr filePos, IntPtr reserved);
+    internal static extern string MediaInfoListA_Inform(MediaInfoListHandle handle, IntPtr filePos, IntPtr reserved);
 #endif
 #endif
 
@@ -2952,7 +2952,7 @@ namespace MediaInfo
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedUnicodeStringMarshaller))]
     internal static extern string MediaInfoList_GetI(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2963,7 +2963,7 @@ namespace MediaInfo
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedWCharTStringMarshaller))]
     internal static partial string MediaInfoList_GetI(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2973,7 +2973,7 @@ namespace MediaInfo
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedWCharTStringMarshaller))]
     internal static extern string MediaInfoList_GetI(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2986,7 +2986,7 @@ namespace MediaInfo
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
     internal static extern string MediaInfoListA_GetI(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -2997,7 +2997,7 @@ namespace MediaInfo
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedAnsiStringMarshaller))]
     internal static partial string MediaInfoListA_GetI(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -3007,7 +3007,7 @@ namespace MediaInfo
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
     internal static extern string MediaInfoListA_GetI(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -3020,7 +3020,7 @@ namespace MediaInfo
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedUnicodeStringMarshaller))]
     internal static extern string MediaInfoList_Get(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -3032,7 +3032,7 @@ namespace MediaInfo
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedWCharTStringMarshaller))]
     internal static partial string MediaInfoList_Get(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -3043,7 +3043,7 @@ namespace MediaInfo
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedWCharTStringMarshaller))]
     internal static extern string MediaInfoList_Get(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -3057,7 +3057,7 @@ namespace MediaInfo
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
     internal static extern string MediaInfoListA_Get(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -3069,7 +3069,7 @@ namespace MediaInfo
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedAnsiStringMarshaller))]
     internal static partial string MediaInfoListA_Get(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -3080,7 +3080,7 @@ namespace MediaInfo
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
     internal static extern string MediaInfoListA_Get(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber,
@@ -3094,7 +3094,7 @@ namespace MediaInfo
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedUnicodeStringMarshaller))]
     internal static extern string MediaInfoList_Option(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPWStr)] string option,
       [MarshalAs(UnmanagedType.LPWStr)] string value);
 #else
@@ -3102,14 +3102,14 @@ namespace MediaInfo
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedWCharTStringMarshaller))]
     internal static partial string MediaInfoList_Option(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalUsing(typeof(UnicodeWCharStringMarshaller))] string option,
       [MarshalUsing(typeof(UnicodeWCharStringMarshaller))] string value);
 #else
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedWCharTStringMarshaller))]
     internal static extern string MediaInfoList_Option(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(WCharTStringMarshaller))] string option,
       [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(WCharTStringMarshaller))] string value);
 #endif
@@ -3119,7 +3119,7 @@ namespace MediaInfo
     [DllImport("MediaInfo.dll")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
     internal static extern string MediaInfoListA_Option(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string option,
       [MarshalAs(UnmanagedType.LPStr)] string value);
 #else
@@ -3127,14 +3127,14 @@ namespace MediaInfo
     [LibraryImport("libmediainfo")]
     [return: MarshalUsing(typeof(NativeOwnedAnsiStringMarshaller))]
     internal static partial string MediaInfoListA_Option(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string option,
       [MarshalAs(UnmanagedType.LPStr)] string value);
 #else
     [DllImport("libmediainfo")]
     [return: MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(NativeOwnedAnsiStringMarshaller))]
     internal static extern string MediaInfoListA_Option(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string option,
       [MarshalAs(UnmanagedType.LPStr)] string value);
 #endif
@@ -3142,21 +3142,21 @@ namespace MediaInfo
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfoList_State_Get(IntPtr handle);
+    internal static extern IntPtr MediaInfoList_State_Get(MediaInfoListHandle handle);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfoList_State_Get(IntPtr handle);
+    internal static partial IntPtr MediaInfoList_State_Get(MediaInfoListHandle handle);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfoList_State_Get(IntPtr handle);
+    internal static extern IntPtr MediaInfoList_State_Get(MediaInfoListHandle handle);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     internal static extern IntPtr MediaInfoList_Count_Get(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber);
@@ -3164,14 +3164,14 @@ namespace MediaInfo
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     internal static partial IntPtr MediaInfoList_Count_Get(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber);
 #else
     [DllImport("libmediainfo")]
     internal static extern IntPtr MediaInfoList_Count_Get(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       IntPtr filePos,
       IntPtr streamKind,
       IntPtr streamNumber);
@@ -3180,21 +3180,21 @@ namespace MediaInfo
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfoList_Count_Get_Files(IntPtr handle);
+    internal static extern IntPtr MediaInfoList_Count_Get_Files(MediaInfoListHandle handle);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfoList_Count_Get_Files(IntPtr handle);
+    internal static partial IntPtr MediaInfoList_Count_Get_Files(MediaInfoListHandle handle);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfoList_Count_Get_Files(IntPtr handle);
+    internal static extern IntPtr MediaInfoList_Count_Get_Files(MediaInfoListHandle handle);
 #endif
 #endif
 
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     internal static extern IntPtr MediaInfoList_SetI(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPWStr)] string toSet,
       IntPtr filePos,
       IntPtr streamKind,
@@ -3205,7 +3205,7 @@ namespace MediaInfo
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     internal static partial IntPtr MediaInfoList_SetI(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalUsing(typeof(UnicodeWCharStringMarshaller))] string toSet,
       IntPtr filePos,
       IntPtr streamKind,
@@ -3215,7 +3215,7 @@ namespace MediaInfo
 #else
     [DllImport("libmediainfo")]
     internal static extern IntPtr MediaInfoList_SetI(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(WCharTStringMarshaller))] string toSet,
       IntPtr filePos,
       IntPtr streamKind,
@@ -3228,7 +3228,7 @@ namespace MediaInfo
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     internal static extern IntPtr MediaInfoListA_SetI(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string toSet,
       IntPtr filePos,
       IntPtr streamKind,
@@ -3239,7 +3239,7 @@ namespace MediaInfo
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     internal static partial IntPtr MediaInfoListA_SetI(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string toSet,
       IntPtr filePos,
       IntPtr streamKind,
@@ -3249,7 +3249,7 @@ namespace MediaInfo
 #else
     [DllImport("libmediainfo")]
     internal static extern IntPtr MediaInfoListA_SetI(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string toSet,
       IntPtr filePos,
       IntPtr streamKind,
@@ -3262,7 +3262,7 @@ namespace MediaInfo
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     internal static extern IntPtr MediaInfoList_Set(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPWStr)] string toSet,
       IntPtr filePos,
       IntPtr streamKind,
@@ -3273,7 +3273,7 @@ namespace MediaInfo
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     internal static partial IntPtr MediaInfoList_Set(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalUsing(typeof(UnicodeWCharStringMarshaller))] string toSet,
       IntPtr filePos,
       IntPtr streamKind,
@@ -3283,7 +3283,7 @@ namespace MediaInfo
 #else
     [DllImport("libmediainfo")]
     internal static extern IntPtr MediaInfoList_Set(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.CustomMarshaler, MarshalTypeRef = typeof(WCharTStringMarshaller))] string toSet,
       IntPtr filePos,
       IntPtr streamKind,
@@ -3296,7 +3296,7 @@ namespace MediaInfo
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
     internal static extern IntPtr MediaInfoListA_Set(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string toSet,
       IntPtr filePos,
       IntPtr streamKind,
@@ -3307,7 +3307,7 @@ namespace MediaInfo
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
     internal static partial IntPtr MediaInfoListA_Set(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string toSet,
       IntPtr filePos,
       IntPtr streamKind,
@@ -3317,7 +3317,7 @@ namespace MediaInfo
 #else
     [DllImport("libmediainfo")]
     internal static extern IntPtr MediaInfoListA_Set(
-      IntPtr handle,
+      MediaInfoListHandle handle,
       [MarshalAs(UnmanagedType.LPStr)] string toSet,
       IntPtr filePos,
       IntPtr streamKind,
@@ -3330,14 +3330,14 @@ namespace MediaInfo
     // No string parameters, so no MediaInfoListA_Save variant is needed.
 #if NETFRAMEWORK
     [DllImport("MediaInfo.dll")]
-    internal static extern IntPtr MediaInfoList_Save(IntPtr handle, IntPtr filePos);
+    internal static extern IntPtr MediaInfoList_Save(MediaInfoListHandle handle, IntPtr filePos);
 #else
 #if NET7_0_OR_GREATER
     [LibraryImport("libmediainfo")]
-    internal static partial IntPtr MediaInfoList_Save(IntPtr handle, IntPtr filePos);
+    internal static partial IntPtr MediaInfoList_Save(MediaInfoListHandle handle, IntPtr filePos);
 #else
     [DllImport("libmediainfo")]
-    internal static extern IntPtr MediaInfoList_Save(IntPtr handle, IntPtr filePos);
+    internal static extern IntPtr MediaInfoList_Save(MediaInfoListHandle handle, IntPtr filePos);
 #endif
 #endif
   }

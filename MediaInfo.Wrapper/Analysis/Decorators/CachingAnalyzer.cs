@@ -151,9 +151,10 @@ public sealed class CachingAnalyzer : MediaInfoAnalyzerDecorator
       {
         _flights.Remove(key);
       }
-
-      flight.Cancel();
     }
+
+    // Outside the lock: cancellation runs the handlers of the analysis on this thread.
+    flight.Cancel();
   }
 
   private async Task<MediaAnalysisResult> WaitAsync(Flight flight, CancellationToken cancellationToken)

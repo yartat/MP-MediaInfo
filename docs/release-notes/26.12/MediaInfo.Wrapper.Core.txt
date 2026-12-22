@@ -25,6 +25,8 @@ ADDED
 CHANGED
 
 - A Stream is analyzed on a thread pool thread.
+- Default options are a new instance on each use.
+- The memory cache is limited to 64 MB of reports and covers.
 - HttpAnalysisOptions.MaximumDuration limits an analysis over HTTP (5 minutes).
 - Every cache caller gets its own copy of the result; concurrent analyses of one file share a run.
 - Credentials in locations are shown as ***@ in results and logs.
@@ -32,11 +34,13 @@ CHANGED
 FIXED
 
 - macOS string marshalling.
+- Disposing during a native call no longer frees the handle under it.
 - External subtitles of another file (movie2.srt for movie.mkv) are no longer counted.
 - A request the server refused (4xx) is not retried.
 - An HTTP body that does not end is limited by HttpAnalysisOptions.MaximumBytes (1 GiB).
 - Timeouts, cancellation, retries, durations, folder scans and disc detection.
 - Crafted DVD and Blu-ray tables no longer take seconds to read.
+- Native libraries are loaded once per process.
 - HDR detection of several formats; languages under cultures such as tr-TR.
 - Video resolution of portrait video.
 

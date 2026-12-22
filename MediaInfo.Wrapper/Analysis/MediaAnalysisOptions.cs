@@ -69,7 +69,7 @@ public sealed class MediaAnalysisOptions
   /// <summary>
   /// Gets the default options.
   /// </summary>
-  public static MediaAnalysisOptions Default { get; } = new();
+  public static MediaAnalysisOptions Default => new();
 
   /// <summary>
   /// Gets or sets the size of the blocks media data is submitted to the library in.

@@ -23,6 +23,8 @@ using MediaInfo.Analysis.Rtsp.Rtsp;
 using MediaInfo.Analysis.Sources;
 using MediaInfo.Analysis.Strategies;
 using MediaInfo.Analysis.Strategies.Selection;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Xunit;
 
 namespace MediaInfo.Analysis.Rtsp.Tests;
@@ -367,5 +369,124 @@ public sealed class RtspServerBehaviourTests : IDisposable
 
     result.Success.Should().BeFalse();
     connections.Should().Be(1);
+  }
+
+  private const string Track = "m=video 0 RTP/AVP 96\r\na=rtpmap:96 H264/90000\r\na=control:track1\r\n";
+
+  // Answers the whole session, sends the given bytes and keeps what was asked for.
+  private void ServeSession(List<string> requests, string description, string transport, params byte[][] blocks) =>
+    Serve(async stream =>
+    {
+      for (var sequence = 1; sequence <= 3; sequence++)
+      {
+        requests.Add(await ReadRequestAsync(stream).ConfigureAwait(false));
+        var headers = sequence switch
+        {
+          1 => $"Content-Type: application/sdp\r\nContent-Length: {description.Length}\r\n\r\n{description}",
+          2 => $"Session: 1\r\nTransport: {transport}\r\n\r\n",
+          _ => "Session: 1\r\n\r\n"
+        };
+        await SendAsync(stream, $"RTSP/1.0 200 OK\r\nCSeq: {sequence}\r\n{headers}").ConfigureAwait(false);
+      }
+
+      foreach (var block in blocks)
+      {
+        await stream.WriteAsync(block, 0, block.Length).ConfigureAwait(false);
+      }
+    });
+
+  [Fact]
+  public async Task Capture_SessionControl_IsWhereTheSessionIsPlayed()
+  {
+    var requests = new List<string>();
+    ServeSession(requests, "v=0\r\ns=test\r\na=control:all\r\n" + Track, "RTP/AVP/TCP;unicast;interleaved=0-1");
+
+    using var capture = await CaptureAsync(TimeSpan.FromSeconds(2));
+
+    requests[2].Should().StartWith($"PLAY {Location}/all ");
+  }
+
+  [Fact]
+  public async Task Capture_ChannelsTheServerChose_AreTheOnesRead()
+  {
+    var packet = Interleaved(1, 0x65, 1, 2, 3);
+    packet[1] = 2;
+    ServeSession([], Description, "RTP/AVP/TCP;unicast;interleaved=2-3", packet);
+
+    using var capture = await CaptureAsync(TimeSpan.FromSeconds(2));
+
+    capture.PacketsRead.Should().Be(1);
+  }
+
+  [Fact]
+  public async Task Capture_EmptyBlock_DoesNotEndTheCapture()
+  {
+    ServeSession([], Description, "RTP/AVP/TCP;unicast;interleaved=0-1", [(byte)'$', 0, 0, 0], Interleaved(1, 0x65, 1, 2, 3));
+
+    using var capture = await CaptureAsync(TimeSpan.FromSeconds(2));
+
+    capture.PacketsRead.Should().Be(1);
+  }
+
+  [Fact]
+  public async Task Capture_FrameNothingWasRebuiltFrom_IsNotCounted()
+  {
+    // A middle fragment whose start was never received.
+    ServeSession([], Description, "RTP/AVP/TCP;unicast;interleaved=0-1", Interleaved(1, 0x7C, 0x05, 1, 2));
+
+    using var capture = await CaptureAsync(TimeSpan.FromSeconds(2));
+
+    capture.FramesRebuilt.Should().Be(0);
+  }
+
+  [Fact]
+  public async Task Connect_GivenUpOn_LeavesNoUnobservedTask()
+  {
+    var unobserved = 0;
+    void Count(object? sender, UnobservedTaskExceptionEventArgs e) => Interlocked.Increment(ref unobserved);
+    TaskScheduler.UnobservedTaskException += Count;
+    try
+    {
+      for (var i = 0; i < 5; i++)
+      {
+        await GiveUpOnConnecting();
+      }
+
+      await Task.Delay(500);
+      GC.Collect();
+      GC.WaitForPendingFinalizers();
+      GC.Collect();
+
+      unobserved.Should().Be(0);
+    }
+    finally
+    {
+      TaskScheduler.UnobservedTaskException -= Count;
+    }
+  }
+
+  [MethodImpl(MethodImplOptions.NoInlining)]
+  private static async Task GiveUpOnConnecting()
+  {
+    // An address that does not answer, so the attempt is still running when it is given up on.
+    using var connection = new RtspConnection(new Uri("rtsp://10.255.255.1/x"), null, "test", TimeSpan.FromSeconds(1), true);
+    var act = () => connection.ConnectAsync(TimeSpan.FromMilliseconds(20), CancellationToken.None);
+    await act.Should().ThrowAsync<RtspProtocolException>();
+  }
+
+  [Fact]
+  public void DefaultOptions_ChangedByOneCaller_DoNotChangeForTheOthers()
+  {
+    RtspAnalysisOptions.Default.Credentials = new NetworkCredential("admin", "secret");
+
+    RtspAnalysisOptions.Default.Credentials.Should().BeNull();
+  }
+
+  [Fact]
+  public void UserAgent_WithALineBreak_IsRefusedWhenItIsSet()
+  {
+    var act = () => new RtspAnalysisOptions { UserAgent = "name\r\nX-Injected: 1" };
+
+    act.Should().Throw<ArgumentException>();
   }
 }

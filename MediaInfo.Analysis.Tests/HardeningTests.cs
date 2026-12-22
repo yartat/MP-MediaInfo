@@ -19,6 +19,7 @@ using FluentAssertions;
 using MediaInfo.Analysis.Abstractions;
 using MediaInfo.Analysis.Decorators;
 using MediaInfo.Analysis.Discs;
+using MediaInfo.Analysis.Http;
 using MediaInfo.Analysis.Discs.Parsers;
 using MediaInfo.Analysis.Pipeline;
 using MediaInfo.Analysis.Results;
@@ -722,6 +723,88 @@ public class HardeningTests
       Disposed = true;
       base.Dispose(disposing);
     }
+  }
+
+  #endregion
+
+  #region Low priority findings
+
+  [Fact]
+  public void DefaultOptions_ChangedByOneCaller_DoNotChangeForTheOthers()
+  {
+    MediaAnalysisOptions.Default.OffloadBlockingCalls = false;
+    MediaFolderScanOptions.Default.Recursive = false;
+
+    var analysis = MediaAnalysisOptions.Default.OffloadBlockingCalls;
+    var scan = MediaFolderScanOptions.Default.Recursive;
+
+    analysis.Should().BeTrue();
+    scan.Should().BeTrue();
+  }
+
+  [Fact]
+  public void Cache_KeepsNoMoreBytesThanItsLimit()
+  {
+    var cache = new MemoryAnalysisCache(timeToLive: null, capacity: 10, maximumBytes: 1000);
+    var entry = new MediaAnalysisResult { Success = true, General = new GeneralMediaInfo { Text = new string('x', 400) } };
+
+    cache.Set("a", entry);
+    cache.Set("b", entry);
+    cache.Set("c", new MediaAnalysisResult { General = new GeneralMediaInfo { Text = new string('x', 600) } });
+
+    cache.Count.Should().Be(1);
+    cache.TryGet("b", out _).Should().BeTrue("the newest entry that fits stays, one larger than the limit is not stored");
+  }
+
+  [Fact]
+  public void Cloner_MutableValuesOfADictionary_AreCopied()
+  {
+    var original = new Dictionary<string, byte[]> { ["cover"] = [1] };
+
+    var copy = ResultCloner.Clone(original);
+    copy["cover"][0] = 2;
+
+    original["cover"][0].Should().Be(1);
+  }
+
+  [Fact]
+  public async Task Cache_CancellingAnAbandonedRun_DoesNotHoldTheLockOfTheCache()
+  {
+    var fileSystem = new FakeFileSystem().AddFile(Movie).AddFile(P("/media/other.mkv"));
+    CachingAnalyzer analyzer = null!;
+    var otherWasBlocked = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var inner = new StubAnalyzer(async (source, _, token) =>
+    {
+      if (((FileMediaSource)source).Path == Movie)
+      {
+        token.Register(() => otherWasBlocked.TrySetResult(
+          !Task.Run(() => analyzer.AnalyzeAsync(new FileMediaSource(P("/media/other.mkv")))).Wait(TimeSpan.FromSeconds(2))));
+        started.TrySetResult(true);
+        await Task.Delay(Timeout.Infinite, token);
+      }
+
+      return new MediaAnalysisResult { Success = true };
+    });
+    analyzer = new CachingAnalyzer(inner, new MemoryAnalysisCache(), fileSystem);
+    using var cancellation = new CancellationTokenSource();
+
+    var waiting = analyzer.AnalyzeAsync(new FileMediaSource(Movie), cancellation.Token);
+    await started.Task;
+    cancellation.Cancel();
+
+    (await otherWasBlocked.Task).Should().BeFalse();
+    await ((Func<Task>)(() => waiting)).Should().ThrowAsync<OperationCanceledException>();
+  }
+
+  [Theory]
+  [InlineData("(")]
+  [InlineData("name\r\nX-Injected: 1")]
+  public void Http_UserAgentThatIsNotAHeaderValue_IsRefusedWhenItIsSet(string value)
+  {
+    var act = () => new HttpAnalysisOptions { UserAgent = value };
+
+    act.Should().Throw<ArgumentException>();
   }
 
   #endregion

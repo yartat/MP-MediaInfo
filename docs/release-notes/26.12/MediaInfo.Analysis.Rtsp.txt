@@ -8,10 +8,13 @@ ADDED
 
 CHANGED
 
+- RtspAnalysisOptions.Default is a new instance on each use.
+- UserAgent with a line break is refused.
 - Credentials are shown as ***@ in the stream name, results and logs.
 
 FIXED
 
+- Session-level control, server-chosen channels, empty blocks and the frame count.
 - Escaped characters in the location and rooted control paths (also on Linux and macOS).
 - A refused password is not retried by WithRetry.
 - Response bodies, header count and size, and fragmented units are limited.

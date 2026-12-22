@@ -7,6 +7,8 @@
 #endregion
 
 using System;
+using System.Reflection;
+using System.Linq;
 using System.IO;
 using FluentAssertions;
 using Xunit;
@@ -56,6 +58,34 @@ namespace MediaInfo.Wrapper.Tests
       Action create = () => new MediaInfoWrapper(location);
 
       create.Should().NotThrow();
+    }
+
+    [Fact]
+    public void Handle_IsGivenToTheLibraryAsASafeHandle()
+    {
+      var raw = typeof(MediaInfo).Assembly.GetType("MediaInfo.NativeMethods", true)!
+        .GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
+        .Where(x => x.Name.StartsWith("MediaInfo", StringComparison.Ordinal))
+        .Where(x => x.GetParameters().Any(p => p.Name == "handle" && p.ParameterType == typeof(IntPtr)))
+        .Select(x => x.Name)
+        .ToArray();
+
+      raw.Should().BeEmpty("a finalizer may free a raw handle while a call that uses it is still running");
+    }
+
+    [Fact]
+    public void Libraries_AreLoadedOnceForTheProcess()
+    {
+      using (new MediaInfo())
+      {
+      }
+
+      var loads = MediaInfo.LibraryLoads;
+      using (new MediaInfo())
+      {
+      }
+
+      MediaInfo.LibraryLoads.Should().Be(loads);
     }
 
     private sealed class ForwardOnlyStream(byte[] content) : Stream

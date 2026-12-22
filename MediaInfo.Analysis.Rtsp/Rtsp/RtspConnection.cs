@@ -131,6 +131,13 @@ internal sealed class RtspConnection : IDisposable
 
     if (completed != connect)
     {
+      // The attempt goes on until the client is disposed of, and its failure is nobody else's to observe.
+      _ = connect.ContinueWith(
+        x => x.Exception,
+        CancellationToken.None,
+        TaskContinuationOptions.ExecuteSynchronously,
+        TaskScheduler.Default);
+
       cancellationToken.ThrowIfCancellationRequested();
       throw new RtspProtocolException($"Timed out connecting to {_uri.Host}:{port}.");
     }
@@ -213,9 +220,14 @@ internal sealed class RtspConnection : IDisposable
       var length = (_buffer[_bufferStart + 2] << 8) | _buffer[_bufferStart + 3];
       _bufferStart += 4;
 
-      if (length is <= 0 or > MaximumBlockSize)
+      if (length > MaximumBlockSize)
       {
         return null;
+      }
+
+      if (length == 0)
+      {
+        continue;
       }
 
       var data = new byte[length];

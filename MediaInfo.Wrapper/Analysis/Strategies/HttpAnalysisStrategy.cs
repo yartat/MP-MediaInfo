@@ -89,10 +89,13 @@ public sealed class HttpAnalysisStrategy : IMediaAnalysisStrategy
     var credentials = _options.Credentials ?? CredentialsOf(location);
     var uri = new UriBuilder(location) { UserName = string.Empty, Password = string.Empty }.Uri;
 
+    using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+    budget.CancelAfter(_options.MaximumDuration);
+
     try
     {
       using var client = CreateClient(uri, credentials);
-      var stream = await HttpMediaStream.OpenAsync(client, uri, _options, cancellationToken).ConfigureAwait(false);
+      var stream = await HttpMediaStream.OpenAsync(client, uri, _options, budget.Token).ConfigureAwait(false);
 
       if (stream is { CanSeek: true, Length: 0 })
       {
@@ -101,7 +104,7 @@ public sealed class HttpAnalysisStrategy : IMediaAnalysisStrategy
       }
 
       var result = await _streamStrategy
-        .AnalyzeAsync(new StreamMediaSource(stream, leaveOpen: false, network.DisplayName), context, cancellationToken)
+        .AnalyzeAsync(new StreamMediaSource(stream, leaveOpen: false, network.DisplayName), context, budget.Token)
         .ConfigureAwait(false);
 
       context.Report(new AnalysisProgress(AnalysisPhase.Completed, Detail: network.DisplayName));
@@ -118,6 +121,14 @@ public sealed class HttpAnalysisStrategy : IMediaAnalysisStrategy
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
       throw;
+    }
+    catch (OperationCanceledException exception) when (budget.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+    {
+      return MediaAnalysisResult.Failed(
+        source,
+        AnalysisFailureReason.Timeout,
+        $"Could not read '{network.DisplayName}' within {_options.MaximumDuration}.",
+        exception);
     }
     catch (TimeoutException exception)
     {

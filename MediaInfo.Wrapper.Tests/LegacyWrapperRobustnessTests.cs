@@ -47,6 +47,17 @@ namespace MediaInfo.Wrapper.Tests
       }
     }
 
+    [Theory]
+    [InlineData("http://play.last.fm/x")]
+    [InlineData("live5-6.ts")]
+    [InlineData("missing-folder/live1-1.ts")]
+    public void LiveLocation_WithoutRecordedFiles_DoesNotThrowFromTheConstructor(string location)
+    {
+      Action create = () => new MediaInfoWrapper(location);
+
+      create.Should().NotThrow();
+    }
+
     private sealed class ForwardOnlyStream(byte[] content) : Stream
     {
       private readonly MemoryStream _inner = new(content);

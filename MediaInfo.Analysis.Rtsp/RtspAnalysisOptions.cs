@@ -66,6 +66,10 @@ public sealed class RtspAnalysisOptions
   /// <remarks>
   /// Credentials given in the location itself are used when this is not set, so that a caller can pass one URL and
   /// nothing else.
+  /// <para>
+  /// Credentials set here are offered to whichever server each analyzed location names, and RTSP sends them over an
+  /// unencrypted connection. Do not set them on an analyzer that is given locations from others.
+  /// </para>
   /// </remarks>
   public NetworkCredential? Credentials { get; set; }
 

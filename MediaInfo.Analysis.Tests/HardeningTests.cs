@@ -636,4 +636,93 @@ public class HardeningTests
   }
 
   #endregion
+
+  #region Streams, busy probe
+
+  [Fact]
+  public async Task Stream_NotReadable_IsStillClosed()
+  {
+    var stream = new ProbedStream(readable: false);
+
+    await new StreamAnalysisStrategy().AnalyzeAsync(new StreamMediaSource(stream, leaveOpen: false), CreateContext(), CancellationToken.None);
+
+    stream.Disposed.Should().BeTrue();
+  }
+
+  [Fact]
+  public async Task Stream_AnalysisDoesNotRunOnTheCallingThread()
+  {
+    using var stream = new ProbedStream(readable: true);
+
+    var task = new StreamAnalysisStrategy().AnalyzeAsync(new StreamMediaSource(stream), CreateContext(), CancellationToken.None);
+    var finishedBeforeTheReadWasAllowed = task.IsCompleted;
+    stream.Gate.Set();
+    await task;
+
+    finishedBeforeTheReadWasAllowed.Should().BeFalse();
+  }
+
+  [Fact]
+  public async Task DiscReader_ProbeRefusedBecauseBusy_FailsTheAnalysisAsBusy()
+  {
+    var factory = new FakeNativeMediaInfoFactory();
+    using var gate = new ManualResetEventSlim();
+    factory.Media[Movie] = new FakeMediaProfile { OpenGate = gate };
+    var context = new MediaAnalysisContext(
+      new MediaProbe(factory, DefaultStreamSelectionStrategy.Instance),
+      new FakeFileSystem(),
+      new MediaAnalysisOptions { MaximumAbandonedNativeCalls = 1 });
+    using var cancellation = new CancellationTokenSource(100);
+    var abandon = () => context.Probe.ProbeDurationAsync(Movie, context.Options, cancellation.Token);
+    await abandon.Should().ThrowAsync<OperationCanceledException>();
+
+    var result = await new DvdAnalysisStrategy(new ProbingReader(Movie))
+      .AnalyzeAsync(new DirectoryMediaSource(P("/disc/VIDEO_TS")), context, CancellationToken.None);
+    gate.Set();
+
+    result.Failure!.Reason.Should().Be(AnalysisFailureReason.Busy);
+  }
+
+  private sealed class ProbingReader(string path) : IDiscStructureReader
+  {
+    public DiscKind Kind => DiscKind.Dvd;
+
+    public int Priority => 1;
+
+    public bool CanRead(string folder, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? discRoot)
+    {
+      discRoot = folder;
+      return true;
+    }
+
+    public async Task<DiscStructure?> ReadAsync(string discRoot, MediaAnalysisContext context, CancellationToken cancellationToken)
+    {
+      await context.Probe.ProbeDurationAsync(path, context.Options, cancellationToken);
+      return null;
+    }
+  }
+
+  // Reads are answered at once by a MemoryStream, so without the gate nothing shows which thread does the work.
+  private sealed class ProbedStream(bool readable) : MemoryStream(new byte[16])
+  {
+    public ManualResetEventSlim Gate { get; } = new();
+
+    public bool Disposed { get; private set; }
+
+    public override bool CanRead => readable;
+
+    public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+      Gate.Wait(TimeSpan.FromSeconds(3), cancellationToken);
+      return base.ReadAsync(buffer, cancellationToken);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+      Disposed = true;
+      base.Dispose(disposing);
+    }
+  }
+
+  #endregion
 }

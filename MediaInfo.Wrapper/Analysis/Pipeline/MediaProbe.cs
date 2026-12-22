@@ -82,7 +82,8 @@ public sealed class MediaProbe
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    return Run(() => ProbeDuration(path), () => TimeSpan.Zero, options, cancellationToken);
+    // A zero would be taken for the duration of the title and could make another one the main one.
+    return Run(() => ProbeDuration(path), () => throw new NativeBusyException(BusyMessage(options)), options, cancellationToken);
   }
 
   /// <summary>
@@ -185,3 +186,6 @@ public sealed class MediaProbe
     return handle.IsAvailable && handle.Open(path) ? DurationReader.Read(handle) : TimeSpan.Zero;
   }
 }
+
+/// <summary>Thrown when a call is not started because too many earlier ones have not returned.</summary>
+internal sealed class NativeBusyException(string message) : InvalidOperationException(message);

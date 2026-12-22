@@ -26,6 +26,7 @@ public sealed class HttpAnalysisOptions
   private int _blockSize = 512 * 1024;
   private int _maximumRedirects = 3;
   private long _maximumBytes = 1L << 30;
+  private TimeSpan _maximumDuration = TimeSpan.FromMinutes(5);
 
   /// <summary>
   /// Gets or sets a value indicating whether <c>http</c> and <c>https</c> locations are read by the analyzer.
@@ -83,6 +84,10 @@ public sealed class HttpAnalysisOptions
   /// <summary>
   /// Gets or sets the greatest number of redirections that are followed.
   /// </summary>
+  /// <remarks>
+  /// A redirection may lead to any host and port. Set 0 when the locations are not trusted and the host of each one is
+  /// checked before the analysis.
+  /// </remarks>
   /// <value>The default value is 3.</value>
   /// <exception cref="ArgumentOutOfRangeException">The value is negative.</exception>
   public int MaximumRedirects
@@ -93,14 +98,6 @@ public sealed class HttpAnalysisOptions
       : throw new ArgumentOutOfRangeException(nameof(value), value, "The number of redirections cannot be negative.");
   }
 
-  /// <summary>
-  /// Gets or sets a value indicating whether a server certificate that does not validate is accepted.
-  /// </summary>
-  /// <remarks>
-  /// For a server of your own with a self-signed certificate. It turns off the check that the server is the one the
-  /// location names, so anyone between the two can read what is sent, including <see cref="Credentials"/>.
-  /// </remarks>
-  /// <value>The default value is <see langword="false"/>.</value>
   /// <summary>
   /// Gets or sets the greatest number of bytes of a media given to the library, so that a server whose answer does not
   /// end cannot keep an analysis running. The default is 1 GiB. A result cut short by the limit carries a warning.
@@ -114,7 +111,28 @@ public sealed class HttpAnalysisOptions
       : throw new ArgumentOutOfRangeException(nameof(value), value, "The limit must be greater than zero.");
   }
 
+  /// <summary>
+  /// Gets or sets a value indicating whether a server certificate that does not validate is accepted.
+  /// </summary>
+  /// <remarks>
+  /// For a server of your own with a self-signed certificate. It turns off the check that the server is the one the
+  /// location names, so anyone between the two can read what is sent, including <see cref="Credentials"/>.
+  /// </remarks>
+  /// <value>The default value is <see langword="false"/>.</value>
   public bool AllowInvalidCertificates { get; set; }
+
+  /// <summary>
+  /// Gets or sets how long the whole analysis of a location may take, however the server answers.
+  /// </summary>
+  /// <value>The default value is 5 minutes. <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> turns the limit off.</value>
+  /// <exception cref="ArgumentOutOfRangeException">The value is neither greater than zero nor infinite.</exception>
+  public TimeSpan MaximumDuration
+  {
+    get => _maximumDuration;
+    set => _maximumDuration = value > TimeSpan.Zero || value == System.Threading.Timeout.InfiniteTimeSpan
+      ? value
+      : throw new ArgumentOutOfRangeException(nameof(value), value, "The limit must be greater than zero.");
+  }
 
   /// <summary>
   /// Gets or sets the credentials to answer a Basic or Digest challenge with.
@@ -122,6 +140,10 @@ public sealed class HttpAnalysisOptions
   /// <remarks>
   /// When it is <see langword="null"/> the user name and password of the location are used, if it has any. They are
   /// offered to the server the location names and to no other, also after a redirection.
+  /// <para>
+  /// Credentials set here are offered to whichever server each analyzed location names, and over <c>http</c> a Basic
+  /// password is sent in clear text. Do not set them on an analyzer that is given locations from others.
+  /// </para>
   /// </remarks>
   /// <value>The default value is <see langword="null"/>.</value>
   public NetworkCredential? Credentials { get; set; }

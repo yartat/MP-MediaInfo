@@ -373,11 +373,11 @@ internal sealed class HttpRangeStream : HttpLimitedStream
       .SendAsync(_client, _uri, _options, start, end, _validator, cancellationToken)
       .ConfigureAwait(false);
 
-    if ((int)response.StatusCode != 206 || response.Content.Headers.ContentRange is not { } range || range.From != start)
+    if ((int)response.StatusCode != 206 || response.Content.Headers.ContentRange is not { } range || range.From != start || range.Length != _length)
     {
       // A server that answers an If-Range with the whole body is saying that the media is not the one that was read.
       throw new HttpMediaException(
-        (int)response.StatusCode == 200
+        (int)response.StatusCode is 200 || response.Content.Headers.ContentRange?.Length is { } now && now != _length
           ? "The media changed while it was being read."
           : $"The server answered a request for a part of the media with {(int)response.StatusCode} {response.ReasonPhrase}.",
         response.StatusCode);
@@ -389,6 +389,9 @@ internal sealed class HttpRangeStream : HttpLimitedStream
   private async Task FillAsync(HttpResponseMessage response, long start, long count, CancellationToken cancellationToken)
   {
     _block ??= new byte[_options.BlockSize];
+
+    // The block holds nothing until the new one has arrived in full.
+    _blockLength = 0;
     var body = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
 
     var filled = 0;

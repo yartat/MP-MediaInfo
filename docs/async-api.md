@@ -150,10 +150,11 @@ var result = await analyzer.AnalyzeAsync("https://localhost:8443/videos/test.mp4
 | `RequestTimeout` | 15 s | Connect and response headers |
 | `ReceiveTimeout` | 15 s | Silence while a body is received |
 | `BlockSize` | 512 KB | Size of one `Range` request |
-| `MaximumRedirects` | 3 | Redirections followed |
+| `MaximumRedirects` | 3 | Redirections followed, to any host; `0` for untrusted locations |
 | `AllowInvalidCertificates` | `false` | Accepts any server certificate |
 | `MaximumBytes` | 1 GiB | Bytes of a media given to the library; a result cut short carries a warning |
-| `Credentials` | none | Basic or Digest; the URL may carry them instead. Never sent to another host after a redirection |
+| `Credentials` | none | Basic or Digest; the URL may carry them instead. Never sent to another host after a redirection. `Credentials` set in the options go to the host of every location |
+| `MaximumDuration` | 5 min | Whole analysis of a location |
 | `UserAgent` | `MP-MediaInfo` | |
 
 A timeout fails with `AnalysisFailureReason.Timeout`, a missing media with `SourceNotFound`, an empty one with

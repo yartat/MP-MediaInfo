@@ -51,7 +51,7 @@ namespace MediaInfo.Marshalling
         return string.Empty;
       }
 
-      if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+      if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
       {
         return Marshal.PtrToStringUni((IntPtr)unmanaged) ?? string.Empty;
       }
@@ -113,7 +113,7 @@ namespace MediaInfo.Marshalling
         return string.Empty;
       }
 
-      if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+      if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
       {
         return Marshal.PtrToStringUni(pNativeData) ?? string.Empty;
       }

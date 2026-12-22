@@ -23,6 +23,8 @@ ADDED
 
 FIXED
 
+- macOS string marshalling.
+- No exception for Last.fm and live TV locations without recorded files.
 - External subtitles of another file (movie2.srt for movie.mkv) are no longer counted.
 - The native library is looked up next to the assembly first and loaded by full path.
 - Languages and subtitle codecs lost under cultures such as tr-TR.

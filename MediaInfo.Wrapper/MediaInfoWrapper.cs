@@ -226,27 +226,27 @@ namespace MediaInfo
         return;
       }
 
-      if (isRadio || isTv)
-      {
-        string path = Path.GetDirectoryName(filePath!)!;
-        string fileName = Path.GetFileName(filePath);
-        var files = Directory
-          .GetFiles(path!, fileName + "*.ts")
-          .Where(x => Path.GetFileName(x).StartsWith(fileName, StringComparison.OrdinalIgnoreCase))
-          .ToArray();
-        if (files.Length > 0)
-        {
-          filePath = files[0];
-        }
-        else
-        {
-          LogWarning(_logger, "Media file is {media}", GetMediaFileType(isTv, isRadio, isRtsp));
-          return;
-        }
-      }
-
       try
       {
+        if (isRadio || isTv)
+        {
+          string path = Path.GetDirectoryName(filePath!)!;
+          string fileName = Path.GetFileName(filePath);
+          var files = Directory
+            .GetFiles(path!, fileName + "*.ts")
+            .Where(x => Path.GetFileName(x).StartsWith(fileName, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+          if (files.Length > 0)
+          {
+            filePath = files[0];
+          }
+          else
+          {
+            LogWarning(_logger, "Media file is {media}", GetMediaFileType(isTv, isRadio, isRtsp));
+            return;
+          }
+        }
+
         // Analyze local file for DVD and BD
         if (!isAvStream)
         {

@@ -374,4 +374,33 @@ public sealed class HttpAnalysisStrategyTests
     new HttpAnalysisStrategy(new HttpAnalysisOptions { Enabled = false })
       .CanHandle(new NetworkMediaSource("http://example.org/a.mp4")).Should().BeFalse();
   }
+
+  [Fact]
+  public async Task Analysis_LongerThanItsBudget_EndsAsATimeout()
+  {
+    using var server = new TestHttpServer();
+    server.Add("/a.mp4", Data).Behaviour = HttpBehaviour.StallBody;
+    var options = Options(block: 200);
+    options.ReceiveTimeout = options.RequestTimeout = TimeSpan.FromSeconds(30);
+    options.MaximumDuration = TimeSpan.FromMilliseconds(500);
+    var clock = System.Diagnostics.Stopwatch.StartNew();
+
+    var result = await RunAsync(server.Url("/a.mp4"), options, new StreamReader());
+
+    result.Failure!.Reason.Should().Be(AnalysisFailureReason.Timeout);
+    clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
+  }
+
+  [Fact]
+  public async Task Range_LengthChangesWithoutAValidator_IsNotMixed()
+  {
+    using var server = new TestHttpServer();
+    server.Add("/a.mp4", Data).ETag = string.Empty;
+
+    var result = await RunAsync(server.Url("/a.mp4"), Options(), new ChangingReader(() => server.Add("/a.mp4", new byte[200]).ETag = string.Empty));
+
+    result.Success.Should().BeFalse();
+    result.Failure!.Message.Should().Contain("changed");
+  }
+
 }

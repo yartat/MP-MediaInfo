@@ -34,37 +34,50 @@ public sealed class StreamAnalysisStrategy : IMediaAnalysisStrategy
   public bool CanHandle(IMediaSource source) => source is StreamMediaSource;
 
   /// <inheritdoc />
-  public async Task<MediaAnalysisResult> AnalyzeAsync(
+  public Task<MediaAnalysisResult> AnalyzeAsync(
     IMediaSource source,
     MediaAnalysisContext context,
     CancellationToken cancellationToken)
   {
     var media = (StreamMediaSource)source;
+
+    // A stream that answers at once never yields, and the native calls would run on the caller's thread. The token is
+    // not given to Task.Run: a task that never starts would leave the stream open.
+    return context.Options.OffloadBlockingCalls
+      ? Task.Run(() => ReadAsync(media, context, cancellationToken))
+      : ReadAsync(media, context, cancellationToken);
+  }
+
+  private static async Task<MediaAnalysisResult> ReadAsync(
+    StreamMediaSource media,
+    MediaAnalysisContext context,
+    CancellationToken cancellationToken)
+  {
     var stream = media.Stream;
-
-    if (!stream.CanRead)
-    {
-      return MediaAnalysisResult.Failed(
-        source,
-        AnalysisFailureReason.StreamNotReadable,
-        "The media stream cannot be read.");
-    }
-
-    using var handle = context.Probe.CreateHandle();
-    if (!handle.IsAvailable)
-    {
-      return MediaAnalysisResult.Failed(
-        source,
-        AnalysisFailureReason.NativeLibraryUnavailable,
-        "The MediaInfo native library could not be loaded.");
-    }
-
-    var version = handle.LibraryVersion;
-    var totalBytes = stream.CanSeek ? stream.Length : (long?)null;
-    context.Report(new AnalysisProgress(AnalysisPhase.Opening, 0L, totalBytes, media.DisplayName));
 
     try
     {
+      if (!stream.CanRead)
+      {
+        return MediaAnalysisResult.Failed(
+          media,
+          AnalysisFailureReason.StreamNotReadable,
+          "The media stream cannot be read.");
+      }
+
+      using var handle = context.Probe.CreateHandle();
+      if (!handle.IsAvailable)
+      {
+        return MediaAnalysisResult.Failed(
+          media,
+          AnalysisFailureReason.NativeLibraryUnavailable,
+          "The MediaInfo native library could not be loaded.");
+      }
+
+      var version = handle.LibraryVersion;
+      var totalBytes = stream.CanSeek ? stream.Length : (long?)null;
+      context.Report(new AnalysisProgress(AnalysisPhase.Opening, 0L, totalBytes, media.DisplayName));
+
       var (processed, limited) = stream.CanSeek
         ? await PumpSeekableAsync(stream, handle, context, cancellationToken).ConfigureAwait(false)
         : await PumpForwardOnlyAsync(stream, handle, context, cancellationToken).ConfigureAwait(false);

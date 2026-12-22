@@ -9,6 +9,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using MediaInfo.Analysis.Pipeline;
 using MediaInfo.Analysis.Abstractions;
 using MediaInfo.Analysis.Discs;
 using MediaInfo.Analysis.Results;
@@ -65,7 +66,15 @@ public abstract class DiscAnalysisStrategy : IMediaAnalysisStrategy
     }
 
     context.Report(new AnalysisProgress(AnalysisPhase.DiscoveringStructure, Detail: discRoot));
-    var structure = await _reader.ReadAsync(discRoot, context, cancellationToken).ConfigureAwait(false);
+    DiscStructure? structure;
+    try
+    {
+      structure = await _reader.ReadAsync(discRoot, context, cancellationToken).ConfigureAwait(false);
+    }
+    catch (NativeBusyException exception)
+    {
+      return MediaAnalysisResult.Failed(source, AnalysisFailureReason.Busy, exception.Message, exception);
+    }
 
     if (structure is null)
     {

@@ -62,7 +62,7 @@ namespace MediaInfo.Marshalling
           $"{nameof(WCharTStringMarshaller)} can only be used on {nameof(String)} parameters.");
       }
 
-      if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+      if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
       {
         // UTF-16 LE: 2 bytes per character + 2-byte null terminator
         var ptr = Marshal.StringToCoTaskMemUni(str);
@@ -89,7 +89,7 @@ namespace MediaInfo.Marshalling
         return null!;
       }
 
-      if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+      if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
       {
         // Read null-terminated UTF-16 string
         return Marshal.PtrToStringUni(pNativeData)!;

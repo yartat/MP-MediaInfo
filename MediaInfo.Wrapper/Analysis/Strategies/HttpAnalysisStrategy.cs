@@ -109,7 +109,10 @@ public sealed class HttpAnalysisStrategy : IMediaAnalysisStrategy
       {
         SourceKind = MediaSourceKind.Network,
         SourcePath = network.DisplayName,
-        AnalyzedPath = network.DisplayName
+        AnalyzedPath = network.DisplayName,
+        Warnings = stream is HttpLimitedStream { LimitReached: true }
+          ? [.. result.Warnings, $"The media was read up to the limit of {_options.MaximumBytes:N0} bytes; the result holds what was known by then."]
+          : result.Warnings
       };
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

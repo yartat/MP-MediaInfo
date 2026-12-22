@@ -1,0 +1,21 @@
+MediaInfo.Analysis.Rtsp 26.12.0
+
+Analysis of rtsp:// sources for MediaInfo.Wrapper.Core 26.12.0. Targets netstandard2.1, net8.0, net10.0. Previous release: 26.10.0.
+
+ADDED
+
+- RtspAnalysisOptions.AllowBasicAuthentication (default true).
+
+CHANGED
+
+- Credentials are shown as ***@ in the stream name, results and logs.
+
+FIXED
+
+- Response bodies, header count and size, and fragmented units are limited.
+- Reads honour ReceiveTimeout; a timeout during a capture keeps what was received.
+- Digest authentication (qop=auth) and the choice between several challenges; no fallback to Basic.
+- PCMA and PCMU map to A-law and mu-law; a cancelled connection reports the cancellation.
+
+Guide: https://github.com/yartat/MP-MediaInfo/blob/master/docs/async-api.md
+Release notes: https://github.com/yartat/MP-MediaInfo/blob/master/docs/release-notes/26.12.0.md

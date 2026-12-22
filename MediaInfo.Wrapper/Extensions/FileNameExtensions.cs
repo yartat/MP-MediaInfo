@@ -262,6 +262,12 @@ namespace MediaInfo
               VideoExtensions.ContainsKey(extensionFile);
     }
 
+    // movie.srt, movie.en.srt and movie_en.srt belong to movie.mkv; movie2.srt and "movie extended.txt" do not.
+    internal static bool IsSidecarOf(this string fileName, string mediaName) =>
+      fileName.Length > mediaName.Length &&
+      fileName.StartsWith(mediaName, StringComparison.OrdinalIgnoreCase) &&
+      fileName[mediaName.Length] is '.' or '_' or '-';
+
     /// <summary>
     /// Determines whether this instance is picture.
     /// </summary>

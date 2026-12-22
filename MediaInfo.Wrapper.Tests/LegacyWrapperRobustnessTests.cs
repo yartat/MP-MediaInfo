@@ -27,6 +27,26 @@ namespace MediaInfo.Wrapper.Tests
       create.Should().NotThrow();
     }
 
+    [Theory]
+    [InlineData("movie.en.srt", true)]
+    [InlineData("movie2.srt", false)]
+    public void ExternalSubtitles_OfAnotherFile_AreNotCounted(string subtitle, bool expected)
+    {
+      var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName())).FullName;
+      try
+      {
+        var media = Path.Combine(folder, "movie.mkv");
+        File.WriteAllBytes(media, new byte[2048]);
+        File.WriteAllText(Path.Combine(folder, subtitle), "1");
+
+        new MediaInfoWrapper(media).HasExternalSubtitles.Should().Be(expected);
+      }
+      finally
+      {
+        Directory.Delete(folder, true);
+      }
+    }
+
     private sealed class ForwardOnlyStream(byte[] content) : Stream
     {
       private readonly MemoryStream _inner = new(content);

@@ -13,6 +13,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
+using MediaInfo.Analysis.Decorators;
 using MediaInfo.Analysis.Http;
 using MediaInfo.Analysis.Pipeline;
 using MediaInfo.Analysis.Strategies.Selection;
@@ -41,7 +42,7 @@ public sealed class HttpAnalysisStrategyTests
   private static Task<MediaAnalysisResult> RunAsync(
     string url,
     HttpAnalysisOptions options,
-    StreamReader reader,
+    IMediaAnalysisStrategy reader,
     CancellationToken cancellationToken = default) =>
     new HttpAnalysisStrategy(options, reader).AnalyzeAsync(new NetworkMediaSource(url), CreateContext(), cancellationToken);
 
@@ -163,6 +164,86 @@ public sealed class HttpAnalysisStrategyTests
     var result = await RunAsync(server.Url("/broken"), Options(), new StreamReader());
 
     result.Failure!.Reason.Should().Be(AnalysisFailureReason.NativeOpenFailed);
+  }
+
+  [Theory]
+  [InlineData(401, false)]
+  [InlineData(403, false)]
+  [InlineData(408, true)]
+  [InlineData(429, true)]
+  [InlineData(500, true)]
+  public async Task Refusal_IsNotRepeated_AndATemporaryFailureIs(int status, bool repeated)
+  {
+    using var server = new TestHttpServer();
+    server.Add("/a", Data).Status = status;
+
+    var result = await RunAsync(server.Url("/a"), Options(), new StreamReader());
+
+    RetryingAnalyzer.IsWorthRepeating(result).Should().Be(repeated);
+  }
+
+  [Fact]
+  public async Task EndlessBody_IsReadOnlyUpToTheLimit()
+  {
+    using var server = new TestHttpServer();
+    server.Add("/live", []).Behaviour = HttpBehaviour.EndlessBody;
+    var options = Options();
+    options.MaximumBytes = 1_000_000;
+    var reader = new DrainingReader(stopAt: 8_000_000);
+
+    var result = await RunAsync(server.Url("/live"), options, reader);
+
+    reader.Total.Should().Be(1_000_000);
+    result.Warnings.Should().ContainSingle(x => x.Contains("limit"));
+  }
+
+  [Fact]
+  public async Task RangeServer_IsNotReadOverAndOverPastTheLimit()
+  {
+    using var server = new TestHttpServer();
+    server.Add("/a.mp4", Data);
+    var options = Options();
+    options.MaximumBytes = 250;
+    var reader = new DrainingReader(stopAt: 1_000, rewind: true);
+
+    var result = await RunAsync(server.Url("/a.mp4"), options, reader);
+
+    reader.Total.Should().Be(250);
+    result.Warnings.Should().ContainSingle(x => x.Contains("limit"));
+  }
+
+  /// <summary>Reads until the stream ends, as a library that never has enough does.</summary>
+  private sealed class DrainingReader(long stopAt, bool rewind = false) : IMediaAnalysisStrategy
+  {
+    public long Total { get; private set; }
+
+    public int Priority => 0;
+
+    public bool CanHandle(IMediaSource source) => true;
+
+    public async Task<MediaAnalysisResult> AnalyzeAsync(IMediaSource source, MediaAnalysisContext context, CancellationToken cancellationToken)
+    {
+      var stream = ((StreamMediaSource)source).Stream;
+      var buffer = new byte[4096];
+      while (Total < stopAt)
+      {
+        var read = await stream.ReadAsync(buffer, cancellationToken);
+        if (read == 0)
+        {
+          if (!rewind || stream.Position == 0)
+          {
+            break;
+          }
+
+          stream.Position = 0;
+          continue;
+        }
+
+        Total += read;
+      }
+
+      return new MediaAnalysisResult { Success = true };
+    }
   }
 
   [Fact]

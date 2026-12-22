@@ -13,15 +13,15 @@
 | `MediaInfo.Wrapper` | .NET Framework 4.0, 4.5, 4.8.1 | [![NuGet Badge](https://img.shields.io/nuget/v/MediaInfo.Wrapper.svg)](https://www.nuget.org/packages/MediaInfo.Wrapper) |
 | `MediaInfo.Analysis.Rtsp` | .NET Standard 2.1, .NET 8.0, .NET 10.0 | [![NuGet Badge](https://img.shields.io/nuget/v/MediaInfo.Analysis.Rtsp.svg)](https://www.nuget.org/packages/MediaInfo.Analysis.Rtsp) |
 
-Package versions follow the MediaInfoLib version they contain: 26.10.0 is MediaInfoLib 26.10.
+Package versions follow the MediaInfoLib version they contain: 26.12.0 is MediaInfoLib 26.12.
 
 ```shell
-dotnet add package MediaInfo.Wrapper.Core --version 26.10.0
-dotnet add package MediaInfo.Analysis.Rtsp --version 26.10.0   # optional, rtsp:// sources
+dotnet add package MediaInfo.Wrapper.Core --version 26.12.0
+dotnet add package MediaInfo.Analysis.Rtsp --version 26.12.0   # optional, rtsp:// sources
 ```
 
 ```powershell
-Install-Package MediaInfo.Wrapper -Version 26.10.0
+Install-Package MediaInfo.Wrapper -Version 26.12.0
 ```
 
 ## Usage
@@ -91,6 +91,7 @@ var media = new MediaInfoWrapper("path/to/media/file.mp4", new ConsoleLogger());
 
 ## Release notes
 
+- [26.12.0](docs/release-notes/26.12.0.md)
 - [26.10.0](docs/release-notes/26.10.0.md)
 - [All releases](https://github.com/yartat/MP-MediaInfo/releases)
 - [Releasing](docs/releasing.md)
@@ -103,7 +104,7 @@ var media = new MediaInfoWrapper("path/to/media/file.mp4", new ConsoleLogger());
 
 Make sure that the following dependencies are installed in the operating system before starting the project
 
-* [libzen](https://github.com/MediaArea/ZenLib)
+* [libzen](https://github.com/MediaArea/ZenLib) 0.4.42 or later
 * [zlib](https://zlib.net)
 
 .NET Core package supports next operating systems

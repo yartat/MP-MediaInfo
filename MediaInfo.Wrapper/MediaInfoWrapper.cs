@@ -982,7 +982,7 @@ namespace MediaInfo
       {
         return Directory.GetFiles(Path.GetDirectoryName(strFile) ?? string.Empty, filenameNoExt + "*")
           .Any(x =>
-            Path.GetFileName(x).StartsWith(filenameNoExt, StringComparison.OrdinalIgnoreCase) &&
+            Path.GetFileName(x).IsSidecarOf(filenameNoExt) &&
             SubTitleExtensions.ContainsKey(Path.GetExtension(x)));
       }
       catch (Exception ex)

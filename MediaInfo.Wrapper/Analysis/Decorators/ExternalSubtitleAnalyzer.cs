@@ -85,7 +85,7 @@ public sealed class ExternalSubtitleAnalyzer : MediaInfoAnalyzerDecorator
         !string.Equals(x, path, StringComparison.OrdinalIgnoreCase) &&
 
         // The name went into a search pattern, where * and ? mean something, so the result is checked against the name.
-        Path.GetFileName(x).StartsWith(name, StringComparison.OrdinalIgnoreCase) &&
+        Path.GetFileName(x).IsSidecarOf(name) &&
         _extensions.Contains(Path.GetExtension(x)));
   }
 }

@@ -1,0 +1,32 @@
+MediaInfo.Wrapper 26.12.0
+
+MediaInfoLib 26.12, through MediaInfo.Native 26.12.0. Targets net4.0, net4.5, net481. Previous release: 26.10.0.
+
+CHECK BEFORE UPGRADING
+
+- General Format is MP4, QuickTime or HEIF instead of MPEG-4.
+- Rotation is from -180 to 180; after a quarter turn Width and Height are as displayed.
+- Each E-AC-3 program is its own audio stream.
+- The camera of a Sony file is in VideoTags.EncodedHardware.
+- The library accepts only HTTP, HTTPS, FTP, FTPS, SFTP and SCP URLs.
+
+ADDED
+
+- Image streams with ISO 21496-1 gain map; ImageStreams and HasImages.
+- VideoStream.HdrInfo with HDR10 static metadata and Dolby Vision information.
+- IPTC and XMP metadata, AudioStream.MuxingMode, PS2 Audio, CompliantWith, Mirror.
+- MediaStreamKind.Chapter; chapters are no longer reported as Menu.
+- Dolby Vision 2, Hdr.SmpteSt209450, VideoTags.EncodedHardware.
+- Extensions .ss2, .bw64, .cmfa, .cmfv, .hif, .jxl, .mmts, .tlv.
+- The win-x64 native library is built for SSE2 only and loads without AVX.
+- MediaInfo.LoadFailure: why the native library could not be loaded.
+
+FIXED
+
+- External subtitles of another file (movie2.srt for movie.mkv) are no longer counted.
+- The native library is looked up next to the assembly first and loaded by full path.
+- Languages and subtitle codecs lost under cultures such as tr-TR.
+- HDR detection of several formats; video resolution of portrait video.
+- Disc detection and folder size of MediaInfoWrapper.
+
+Release notes: https://github.com/yartat/MP-MediaInfo/blob/master/docs/release-notes/26.12.0.md

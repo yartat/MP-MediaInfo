@@ -400,6 +400,24 @@ public class DecoratorTests
     result.HasExternalSubtitles.Should().BeTrue();
   }
 
+  [Theory]
+  [InlineData("/media/movie.en.srt", true)]
+  [InlineData("/media/movie_en.srt", true)]
+  [InlineData("/media/Movie-forced.srt", true)]
+  [InlineData("/media/movie2.srt", false)]
+  [InlineData("/media/movie extended.txt", false)]
+  public async Task ExternalSubtitles_BelongToTheMediaOnlyWhenTheNameIsFollowedBySeparator(string subtitle, bool expected)
+  {
+    var fileSystem = new FakeFileSystem()
+      .AddFile(Movie)
+      .AddFile(P(subtitle));
+
+    var result = await new ExternalSubtitleAnalyzer(new StubAnalyzer(), fileSystem)
+      .AnalyzeAsync(new FileMediaSource(Movie));
+
+    result.HasExternalSubtitles.Should().Be(expected);
+  }
+
   [Fact]
   public async Task ExternalSubtitles_IgnoresAFileThatIsNotASubtitle()
   {

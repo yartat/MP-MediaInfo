@@ -40,7 +40,7 @@ Without `.WithRtsp()` an `rtsp://` source is declined.
 ## Links
 
 - [Guide](https://github.com/yartat/MP-MediaInfo/blob/master/docs/async-api.md#rtsp)
-- [Release notes](https://github.com/yartat/MP-MediaInfo/blob/master/docs/release-notes/26.10.0.md)
+- [Release notes](https://github.com/yartat/MP-MediaInfo/blob/master/docs/release-notes/26.12.0.md)
 - [Issues](https://github.com/yartat/MP-MediaInfo/issues)
 
 BSD 2-Clause. This product uses the MediaInfo library, Copyright (c) 2002-2026 MediaArea.net SARL.

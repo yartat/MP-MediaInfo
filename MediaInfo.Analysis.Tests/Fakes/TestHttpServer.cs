@@ -32,7 +32,10 @@ public enum HttpBehaviour
   Silent,
 
   /// <summary>Sends the headers and the first bytes of the body, then nothing.</summary>
-  StallBody
+  StallBody,
+
+  /// <summary>Sends the headers without a length, then a body that does not end.</summary>
+  EndlessBody
 }
 
 /// <summary>One path a test server serves.</summary>
@@ -259,6 +262,19 @@ public sealed class TestHttpServer : IDisposable
     if (resource.Status is { } status)
     {
       await WriteAsync(stream, status, "Status", [], []).ConfigureAwait(false);
+      return;
+    }
+
+    if (resource.Behaviour == HttpBehaviour.EndlessBody)
+    {
+      var header = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n");
+      await stream.WriteAsync(header, 0, header.Length).ConfigureAwait(false);
+      var chunk = new byte[64 * 1024];
+      while (!_stop.IsCancellationRequested)
+      {
+        await stream.WriteAsync(chunk, 0, chunk.Length, _stop.Token).ConfigureAwait(false);
+      }
+
       return;
     }
 

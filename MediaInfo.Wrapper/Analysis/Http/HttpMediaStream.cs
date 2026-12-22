@@ -152,7 +152,7 @@ internal static class HttpMediaStream
 
       var body = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
       cancellationToken.ThrowIfCancellationRequested();
-      return new HttpBodyStream(response, body, options.ReceiveTimeout);
+      return new HttpBodyStream(response, body, options);
     }
     catch
     {
@@ -181,19 +181,48 @@ internal static class HttpMediaStream
 }
 
 /// <summary>
+/// A media read from a server, up to <see cref="HttpAnalysisOptions.MaximumBytes"/>.
+/// </summary>
+internal abstract class HttpLimitedStream(long limit) : Stream
+{
+  private long _remaining = limit;
+
+  /// <summary>Gets a value indicating whether a read was refused because the limit was reached.</summary>
+  public bool LimitReached { get; private set; }
+
+  protected Memory<byte> Allowed(Memory<byte> buffer)
+  {
+    if (_remaining >= buffer.Length)
+    {
+      return buffer;
+    }
+
+    LimitReached |= _remaining == 0;
+    return buffer.Slice(0, (int)_remaining);
+  }
+
+  protected int Count(int read)
+  {
+    _remaining -= read;
+    return read;
+  }
+}
+
+/// <summary>
 /// The body of a response that is read as it comes, because the server does not serve parts of the media.
 /// </summary>
-internal sealed class HttpBodyStream : Stream
+internal sealed class HttpBodyStream : HttpLimitedStream
 {
   private readonly HttpResponseMessage _response;
   private readonly Stream _body;
   private readonly TimeSpan _receiveTimeout;
 
-  public HttpBodyStream(HttpResponseMessage response, Stream body, TimeSpan receiveTimeout)
+  public HttpBodyStream(HttpResponseMessage response, Stream body, HttpAnalysisOptions options)
+    : base(options.MaximumBytes)
   {
     _response = response;
     _body = body;
-    _receiveTimeout = receiveTimeout;
+    _receiveTimeout = options.ReceiveTimeout;
   }
 
   public override bool CanRead => true;
@@ -210,8 +239,13 @@ internal sealed class HttpBodyStream : Stream
     set => throw new NotSupportedException();
   }
 
-  public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
-    new(HttpMediaStream.ReadAsync(_body, buffer, _receiveTimeout, cancellationToken));
+  public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+  {
+    var allowed = Allowed(buffer);
+    return allowed.IsEmpty
+      ? 0
+      : Count(await HttpMediaStream.ReadAsync(_body, allowed, _receiveTimeout, cancellationToken).ConfigureAwait(false));
+  }
 
   // The analysis reads asynchronously. This is for a caller that does not, and waits for the same limited read.
   public override int Read(byte[] buffer, int offset, int count) =>
@@ -242,7 +276,7 @@ internal sealed class HttpBodyStream : Stream
 /// <summary>
 /// A media on a server that serves parts of it, read one block at a time.
 /// </summary>
-internal sealed class HttpRangeStream : Stream
+internal sealed class HttpRangeStream : HttpLimitedStream
 {
   private readonly HttpClient _client;
   private readonly Uri _uri;
@@ -256,6 +290,7 @@ internal sealed class HttpRangeStream : Stream
   private long _position;
 
   public HttpRangeStream(HttpClient client, Uri uri, HttpAnalysisOptions options, long length, string? validator)
+    : base(options.MaximumBytes)
   {
     _client = client;
     _uri = uri;
@@ -289,6 +324,12 @@ internal sealed class HttpRangeStream : Stream
       return 0;
     }
 
+    buffer = Allowed(buffer);
+    if (buffer.IsEmpty)
+    {
+      return 0;
+    }
+
     if (_block is null || _position < _blockStart || _position >= _blockStart + _blockLength)
     {
       await LoadAsync(_position, cancellationToken).ConfigureAwait(false);
@@ -298,7 +339,7 @@ internal sealed class HttpRangeStream : Stream
     var count = Math.Min(buffer.Length, _blockLength - offset);
     _block.AsMemory(offset, count).CopyTo(buffer);
     _position += count;
-    return count;
+    return Count(count);
   }
 
   // The analysis reads asynchronously. This is for a caller that does not, and waits for the same limited read.

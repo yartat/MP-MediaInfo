@@ -25,6 +25,7 @@ public sealed class HttpAnalysisOptions
   private TimeSpan _receiveTimeout = TimeSpan.FromSeconds(15);
   private int _blockSize = 512 * 1024;
   private int _maximumRedirects = 3;
+  private long _maximumBytes = 1L << 30;
 
   /// <summary>
   /// Gets or sets a value indicating whether <c>http</c> and <c>https</c> locations are read by the analyzer.
@@ -100,6 +101,19 @@ public sealed class HttpAnalysisOptions
   /// location names, so anyone between the two can read what is sent, including <see cref="Credentials"/>.
   /// </remarks>
   /// <value>The default value is <see langword="false"/>.</value>
+  /// <summary>
+  /// Gets or sets the greatest number of bytes of a media given to the library, so that a server whose answer does not
+  /// end cannot keep an analysis running. The default is 1 GiB. A result cut short by the limit carries a warning.
+  /// </summary>
+  /// <exception cref="ArgumentOutOfRangeException">The value is not greater than zero.</exception>
+  public long MaximumBytes
+  {
+    get => _maximumBytes;
+    set => _maximumBytes = value > 0
+      ? value
+      : throw new ArgumentOutOfRangeException(nameof(value), value, "The limit must be greater than zero.");
+  }
+
   public bool AllowInvalidCertificates { get; set; }
 
   /// <summary>

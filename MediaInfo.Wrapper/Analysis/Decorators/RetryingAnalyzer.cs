@@ -9,6 +9,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using MediaInfo.Analysis.Http;
 using MediaInfo.Analysis.Results;
 using MediaInfo.Analysis.Sources;
 
@@ -59,7 +60,14 @@ public sealed class RetryingAnalyzer : MediaInfoAnalyzerDecorator
   /// <returns>Returns <see langword="true"/> when the analysis is worth repeating; otherwise, <see langword="false"/>.</returns>
   public static bool IsWorthRepeating(MediaAnalysisResult result) =>
     !result.Success &&
-    result.Failure?.Reason is AnalysisFailureReason.NativeOpenFailed or AnalysisFailureReason.Unknown;
+    result.Failure?.Reason is AnalysisFailureReason.NativeOpenFailed or AnalysisFailureReason.Unknown &&
+    !IsRefusal(result.Failure.Exception);
+
+  // A 4xx answer says the request itself is wrong, and repeating a wrong password can lock the account. 408 and 429
+  // ask for a later attempt.
+  private static bool IsRefusal(Exception? exception) =>
+    exception is HttpMediaException { Status: { } status } &&
+    (int)status is >= 400 and < 500 and not 408 and not 429;
 
   internal static readonly TimeSpan LongestDelay = TimeSpan.FromMinutes(1);
 

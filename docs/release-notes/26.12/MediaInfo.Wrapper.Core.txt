@@ -1,0 +1,40 @@
+MediaInfo.Wrapper.Core 26.12.0
+
+MediaInfoLib 26.12, through MediaInfo.Core.Native 26.12.0. Targets netstandard2.1, net8.0, net10.0. Previous release: 26.10.0.
+
+CHECK BEFORE UPGRADING
+
+- General Format is MP4, QuickTime or HEIF instead of MPEG-4.
+- Rotation is from -180 to 180; after a quarter turn Width and Height are as displayed.
+- Each E-AC-3 program is its own audio stream.
+- The camera of a Sony file is in VideoTags.EncodedHardware.
+- The library accepts only HTTP, HTTPS, FTP, FTPS, SFTP and SCP URLs.
+
+ADDED
+
+- Image streams with ISO 21496-1 gain map; ImageStreams and HasImages.
+- VideoStream.HdrInfo with HDR10 static metadata and Dolby Vision information.
+- IPTC and XMP metadata, AudioStream.MuxingMode, PS2 Audio, CompliantWith, Mirror.
+- MediaStreamKind.Chapter; chapters are no longer reported as Menu.
+- Dolby Vision 2, Hdr.SmpteSt209450, VideoTags.EncodedHardware.
+- Extensions .ss2, .bw64, .cmfa, .cmfv, .hif, .jxl, .mmts, .tlv.
+- The win-x64 native library is built for SSE2 only and loads without AVX.
+- http and https are read with HttpClient, with timeouts, cancellation, ranges and authentication.
+- Limits for abandoned native calls and for bytes read from a stream.
+
+CHANGED
+
+- Every cache caller gets its own copy of the result; concurrent analyses of one file share a run.
+- Credentials in locations are shown as ***@ in results and logs.
+
+FIXED
+
+- External subtitles of another file (movie2.srt for movie.mkv) are no longer counted.
+- A request the server refused (4xx) is not retried.
+- An HTTP body that does not end is limited by HttpAnalysisOptions.MaximumBytes (1 GiB).
+- Timeouts, cancellation, retries, durations, folder scans and disc detection.
+- HDR detection of several formats; languages under cultures such as tr-TR.
+- Video resolution of portrait video.
+
+Guide: https://github.com/yartat/MP-MediaInfo/blob/master/docs/async-api.md
+Release notes: https://github.com/yartat/MP-MediaInfo/blob/master/docs/release-notes/26.12.0.md

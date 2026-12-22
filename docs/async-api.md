@@ -152,6 +152,7 @@ var result = await analyzer.AnalyzeAsync("https://localhost:8443/videos/test.mp4
 | `BlockSize` | 512 KB | Size of one `Range` request |
 | `MaximumRedirects` | 3 | Redirections followed |
 | `AllowInvalidCertificates` | `false` | Accepts any server certificate |
+| `MaximumBytes` | 1 GiB | Bytes of a media given to the library; a result cut short carries a warning |
 | `Credentials` | none | Basic or Digest; the URL may carry them instead. Never sent to another host after a redirection |
 | `UserAgent` | `MP-MediaInfo` | |
 

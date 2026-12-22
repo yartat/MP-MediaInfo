@@ -32,6 +32,11 @@ foreach (var audio in media.AudioStreams)
     Console.WriteLine($"{audio.Language} {audio.Codec} {audio.AudioChannelsFriendly}, {audio.DynamicObjects} objects");
 }
 
+foreach (var image in media.ImageStreams)
+{
+    Console.WriteLine($"{image.Format} {image.Width}x{image.Height}");
+}
+
 foreach (var subtitle in media.Subtitles)
 {
     Console.WriteLine($"{subtitle.Language} {subtitle.Codec}");
@@ -43,7 +48,7 @@ foreach (var subtitle in media.Subtitles)
 ## Links
 
 - [Documentation](https://github.com/yartat/MP-MediaInfo#usage)
-- [Release notes](https://github.com/yartat/MP-MediaInfo/blob/master/docs/release-notes/26.10.0.md)
+- [Release notes](https://github.com/yartat/MP-MediaInfo/blob/master/docs/release-notes/26.12.0.md)
 - [Issues](https://github.com/yartat/MP-MediaInfo/issues)
 
 BSD 2-Clause. This product uses the MediaInfo library, Copyright (c) 2002-2026 MediaArea.net SARL.

@@ -62,5 +62,13 @@ namespace MediaInfo.Model
     /// The stream size (bytes).
     /// </value>
     public long StreamSize { get; set; }
+
+    /// <summary>
+    /// Gets the number of frames of the stream.
+    /// </summary>
+    /// <value>
+    /// The number of frames, or 0 when the library does not report it.
+    /// </value>
+    public long FrameCount { get; set; }
   }
 }

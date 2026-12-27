@@ -48,6 +48,12 @@ namespace MediaInfo.Builder
         result.StreamSize = Get<long>("FromStats_StreamSize", TagBuilderHelper.TryGetLong);
       }
 
+      result.FrameCount = Get<long>("FrameCount", TagBuilderHelper.TryGetLong);
+      if (result.FrameCount == 0L)
+      {
+        result.FrameCount = Get<long>("FromStats_FrameCount", TagBuilderHelper.TryGetLong);
+      }
+
       return result;
     }
   }

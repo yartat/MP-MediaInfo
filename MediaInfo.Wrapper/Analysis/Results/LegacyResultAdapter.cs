@@ -8,6 +8,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using MediaInfo.Model;
 
 namespace MediaInfo.Analysis.Results;
@@ -189,6 +190,10 @@ public sealed class LegacyResultAdapter
 
   /// <summary>Gets the IPTC metadata of the media, or <see langword="null"/> when it has none.</summary>
   public IptcInfo? Iptc => _result.General.Iptc;
+
+  /// <summary>Gets the fields of the container that the library has no fixed place for, by their names.</summary>
+  public IDictionary<string, string> Extra =>
+    _result.General.Extra.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal);
 
   /// <summary>Gets the duration of the media in milliseconds.</summary>
   public int Duration => (int)_result.General.Duration.TotalMilliseconds;

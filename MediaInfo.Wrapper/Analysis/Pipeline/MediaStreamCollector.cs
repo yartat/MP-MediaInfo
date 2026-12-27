@@ -1,4 +1,4 @@
-#region Copyright (C) 2017-2026 Yaroslav Tatarenko
+﻿#region Copyright (C) 2017-2026 Yaroslav Tatarenko
 
 // Copyright (C) 2017-2026 Yaroslav Tatarenko
 // This product uses MediaInfo library, Copyright (c) 2002-2026 MediaArea.net SARL.
@@ -97,6 +97,7 @@ internal sealed class MediaStreamCollector
         Attachments = reader.Get(StreamKind.General, 0, "Attachments"),
         CompliantWith = reader.Get(StreamKind.General, 0, (int)NativeMethods.General.General_CompliantWith),
         Iptc = new IptcInfoBuilder(reader).Build(),
+        Extra = new ExtraFieldsBuilder(reader).Build(),
         IsStreamable =
           reader.Get(StreamKind.General, 0, (int)NativeMethods.General.General_IsStreamable).TryGetBool(out var streamable) && streamable,
         Size = size,

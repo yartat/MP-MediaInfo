@@ -138,6 +138,14 @@ namespace MediaInfo.Model
     public int? Bpm => GeneralTags.TryGetValue(NativeMethods.General.General_BPM, out var result) ? (int?)result : null;
 
     /// <summary>
+    /// Gets the location the media was recorded at.
+    /// </summary>
+    /// <value>
+    /// The location as the library formats it, for example <c>50.9788°N 11.3277°E 1.600m</c>.
+    /// </value>
+    public string? RecordedLocation => GeneralTags.TryGetValue(NativeMethods.General.General_Recorded_Location, out var result) ? (string)result : null;
+
+    /// <summary>
     /// Gets the cover media.
     /// </summary>
     /// <value>

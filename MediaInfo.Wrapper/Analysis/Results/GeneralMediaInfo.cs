@@ -7,6 +7,7 @@
 #endregion
 
 using System;
+using System.Collections.Generic;
 using MediaInfo.Model;
 
 namespace MediaInfo.Analysis.Results;
@@ -66,6 +67,12 @@ public sealed record GeneralMediaInfo
   /// Gets the IPTC metadata of the media, or <see langword="null"/> when it has none.
   /// </summary>
   public IptcInfo? Iptc { get; init; }
+
+  /// <summary>
+  /// Gets the fields of the container that the library has no fixed place for, which it shows under <c>extra</c>, by
+  /// their names. For example the camera data of a DJI video (<c>xsp</c>, <c>gyw</c>).
+  /// </summary>
+  public IReadOnlyDictionary<string, string> Extra { get; init; } = new Dictionary<string, string>();
 
   /// <summary>
   /// Gets a value indicating whether the media can be played while it is still being received.

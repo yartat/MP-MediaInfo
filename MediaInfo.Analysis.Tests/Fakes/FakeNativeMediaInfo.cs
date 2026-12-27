@@ -67,8 +67,9 @@ public sealed class FakeMediaProfile
     return this;
   }
 
-  // The fields a media adds to a stream follow those of the library's table: 399 of them for video in 26.12.
-  private const int FirstExtraField = 399;
+  // The fields a media adds to a stream follow those of the library's table: in 26.12 there are 360 for the container
+  // and 399 for video.
+  private static int FirstExtraField(StreamKind kind) => kind == StreamKind.General ? 360 : 399;
 
   private readonly List<(StreamKind Kind, int Number, string Name, string Value)> _extras = [];
 
@@ -80,12 +81,12 @@ public sealed class FakeMediaProfile
   }
 
   internal int CountFields(StreamKind kind, int number) =>
-    FirstExtraField + _extras.FindAll(x => x.Kind == kind && x.Number == number).Count;
+    FirstExtraField(kind) + _extras.FindAll(x => x.Kind == kind && x.Number == number).Count;
 
   internal string? GetExtra(StreamKind kind, int number, int parameter, InfoKind kindOfInfo)
   {
     var extras = _extras.FindAll(x => x.Kind == kind && x.Number == number);
-    var index = parameter - FirstExtraField;
+    var index = parameter - FirstExtraField(kind);
     if (index < 0 || index >= extras.Count)
     {
       return null;

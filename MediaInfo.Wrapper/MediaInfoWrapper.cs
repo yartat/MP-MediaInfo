@@ -671,6 +671,7 @@ namespace MediaInfo
       Attachments = mediaInfo.Get(StreamKind.General, 0, "Attachments");
       CompliantWith = mediaInfo.Get(StreamKind.General, 0, (int)NativeMethods.General.General_CompliantWith);
       Iptc = new IptcInfoBuilder(mediaInfo).Build();
+      Extra = new ExtraFieldsBuilder(mediaInfo).Build();
       Profile = mediaInfo.Get(StreamKind.General, 0, "Format_Profile");
       FormatVersion = mediaInfo.Get(StreamKind.General, 0, "Format_Version");
       Codec = mediaInfo.Get(StreamKind.General, 0, "CodecID");
@@ -1345,6 +1346,12 @@ namespace MediaInfo
     /// successfully.
     /// </summary>
     public IptcInfo? Iptc { get; private set; }
+
+    /// <summary>
+    /// Gets the fields of the container that the library has no fixed place for, which it shows under <c>extra</c>, by
+    /// their names. The value is empty if the media has none or was not loaded successfully.
+    /// </summary>
+    public IDictionary<string, string> Extra { get; private set; } = new Dictionary<string, string>();
 
     /// <summary>
     /// Gets the media (container) format version. The value is an empty string if media was not loaded successfully.

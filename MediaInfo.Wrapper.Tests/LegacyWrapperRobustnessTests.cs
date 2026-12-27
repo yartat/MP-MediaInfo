@@ -61,6 +61,41 @@ namespace MediaInfo.Wrapper.Tests
     }
 
     [Fact]
+    public void ExtraFields_AndRecordedLocation_AreRead()
+    {
+      // A QuickTime file that holds nothing but user data, as a DJI camera writes it.
+      var movie = Atom("moov", Atom("mvhd", new byte[100]).Concat(Atom(
+        "udta",
+        Text("\u00A9xyz", "+50.9788+11.3277+1.600/").Concat(Text("\u00A9xsp", "-0.10")).ToArray())).ToArray());
+      var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".mov");
+      File.WriteAllBytes(path, Atom("ftyp", Latin1("qt  \0\0\0\0qt  ")).Concat(movie).ToArray());
+      try
+      {
+        var wrapper = new MediaInfoWrapper(path);
+
+        wrapper.Extra.Should().ContainKey("xsp").WhoseValue.Should().Be("-0.10");
+        wrapper.Tags.RecordedLocation.Should().StartWith("50.9788");
+      }
+      finally
+      {
+        File.Delete(path);
+      }
+    }
+
+    private static byte[] Latin1(string value) => System.Text.Encoding.GetEncoding(28591).GetBytes(value);
+
+    private static byte[] Atom(string type, byte[] body)
+    {
+      var size = body.Length + 8;
+      return new[] { (byte)(size >> 24), (byte)(size >> 16), (byte)(size >> 8), (byte)size }
+        .Concat(Latin1(type)).Concat(body).ToArray();
+    }
+
+    // A text of QuickTime user data: its length, the language, then the text.
+    private static byte[] Text(string type, string value) =>
+      Atom(type, new byte[] { 0, (byte)value.Length, 0x15, 0xC7 }.Concat(Latin1(value)).ToArray());
+
+    [Fact]
     public void Handle_IsGivenToTheLibraryAsASafeHandle()
     {
       var raw = typeof(MediaInfo).Assembly.GetType("MediaInfo.NativeMethods", true)!

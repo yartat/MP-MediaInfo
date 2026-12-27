@@ -9,6 +9,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -38,6 +39,9 @@ internal sealed class RtspCapture : IDisposable
 
   /// <summary>Gets or sets the number of media packets that were read.</summary>
   public int PacketsRead { get; set; }
+
+  /// <summary>Gets or sets a value indicating whether something of the current access unit has been rebuilt.</summary>
+  public bool FrameStarted { get; set; }
 
   /// <summary>Gets or sets the number of complete access units that were rebuilt.</summary>
   public int FramesRebuilt { get; set; }
@@ -75,7 +79,12 @@ internal static class RtspStreamCapture
     CancellationToken cancellationToken)
   {
     var credentials = options.Credentials ?? CredentialsFrom(uri);
-    using var connection = new RtspConnection(uri, credentials, options.UserAgent, options.ReceiveTimeout);
+    using var connection = new RtspConnection(
+      uri,
+      credentials,
+      options.UserAgent,
+      options.ReceiveTimeout,
+      options.AllowBasicAuthentication);
 
     await connection.ConnectAsync(options.ConnectTimeout, cancellationToken).ConfigureAwait(false);
 
@@ -85,8 +94,7 @@ internal static class RtspStreamCapture
 
     if (!describe.IsSuccess)
     {
-      throw new RtspProtocolException(
-        $"The server answered DESCRIBE with {describe.StatusCode} {describe.ReasonPhrase}.");
+      throw Refused("DESCRIBE", describe);
     }
 
     var session = SessionDescription.Parse(describe.Body);
@@ -102,6 +110,9 @@ internal static class RtspStreamCapture
     var baseUri = describe.Header("Content-Base") ?? describe.Header("Content-Location") ?? connection.ControlUri;
     var trackUri = ResolveControlUri(baseUri, video.Control);
 
+    // What is played and torn down is the session as a whole.
+    var sessionUri = ResolveControlUri(baseUri, session.Control);
+
     var setup = await connection
       .SendAsync(
         "SETUP",
@@ -112,34 +123,82 @@ internal static class RtspStreamCapture
 
     if (!setup.IsSuccess)
     {
-      throw new RtspProtocolException($"The server answered SETUP with {setup.StatusCode} {setup.ReasonPhrase}.");
+      throw Refused("SETUP", setup);
     }
 
     var play = await connection
-      .SendAsync("PLAY", connection.ControlUri, [new("Range", "npt=0.000-")], cancellationToken)
+      .SendAsync("PLAY", sessionUri, [new("Range", "npt=0.000-")], cancellationToken)
       .ConfigureAwait(false);
 
     if (!play.IsSuccess)
     {
-      throw new RtspProtocolException($"The server answered PLAY with {play.StatusCode} {play.ReasonPhrase}.");
+      throw Refused("PLAY", play);
     }
 
     try
     {
-      await ReadAsync(connection, video, capture, options, cancellationToken).ConfigureAwait(false);
+      await ReadAsync(connection, video, ChannelOf(setup.Header("Transport")), capture, options, cancellationToken).ConfigureAwait(false);
     }
     finally
     {
-      await TearDownAsync(connection, cancellationToken).ConfigureAwait(false);
+      await TearDownAsync(connection, sessionUri, cancellationToken).ConfigureAwait(false);
     }
 
     capture.ElementaryStream.Position = 0;
     return capture;
   }
 
+  // A server may move the media to other channels than the ones it was asked for.
+  private static int ChannelOf(string? transport)
+  {
+    foreach (var part in (transport ?? string.Empty).Split(';'))
+    {
+      var pair = part.Trim().Split('=');
+      if (pair.Length == 2 && pair[0].Equals("interleaved", StringComparison.OrdinalIgnoreCase) &&
+          int.TryParse(pair[1].Split('-')[0], NumberStyles.None, CultureInfo.InvariantCulture, out var channel))
+      {
+        return channel;
+      }
+    }
+
+    return MediaChannel;
+  }
+
+  private static RtspProtocolException Refused(string method, RtspResponse response)
+  {
+    var exception = new RtspProtocolException(
+      $"The server answered {method} with {response.StatusCode} {response.ReasonPhrase}.");
+
+    // RetryingAnalyzer reads this: its assembly cannot name the types of this one.
+    exception.Data["StatusCode"] = response.StatusCode;
+    return exception;
+  }
+
+  // RtpPacket is a ref struct, so it is handled outside the async method: a Debug build keeps async locals alive across awaits.
+  private static void Consume(byte[] data, int payloadType, RtspCapture capture, VideoDepacketizer depacketizer)
+  {
+    if (!RtpPacket.TryParse(data, out var packet) || (payloadType >= 0 && packet.PayloadType != payloadType))
+    {
+      return;
+    }
+
+    capture.PacketsRead++;
+    var written = capture.ElementaryStream.Length;
+    depacketizer.Write(capture.ElementaryStream, packet);
+    capture.FrameStarted |= capture.ElementaryStream.Length > written;
+
+    // The marker bit ends an access unit, which is the unit a frame count is meaningful in.
+    if (packet.Marker && capture.FrameStarted)
+    {
+      capture.FramesRebuilt++;
+      capture.FrameStarted = false;
+    }
+  }
+
   private static async Task ReadAsync(
     RtspConnection connection,
     SdpMedia video,
+    int channel,
     RtspCapture capture,
     RtspAnalysisOptions options,
     CancellationToken cancellationToken)
@@ -148,6 +207,19 @@ internal static class RtspStreamCapture
       ?? throw new RtspProtocolException(
         $"The video track is {capture.VideoEncoding ?? "of an unnamed encoding"}, " +
         "and only H264 and H265 are rebuilt today.");
+
+    // With a decoding order difference above zero, H.265 payloads carry decoding order numbers that the depacketizer does
+    // not read, so the units it rebuilt would be wrong without anything saying so.
+    if (depacketizer is H265Depacketizer &&
+        int.TryParse(video.GetFormatParameter("sprop-max-don-diff"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var decodingOrderDifference) &&
+        decodingOrderDifference > 0)
+    {
+      throw new RtspProtocolException(
+        "The H265 stream uses decoding order numbers (sprop-max-don-diff above zero), which are not supported.");
+    }
+
+    // A unit larger than the whole capture is of no use to the analysis.
+    depacketizer.MaximumFragmentSize = options.MaximumCaptureBytes;
 
     // The session usually carries the parameter sets, so the stream starts with what decodes it even when the
     // capture happens to begin between key frames.
@@ -182,24 +254,12 @@ internal static class RtspStreamCapture
           break;
         }
 
-        if (media.Channel != MediaChannel || !RtpPacket.TryParse(media.Data, out var packet))
+        if (media.Channel != channel)
         {
           continue;
         }
 
-        if (payloadType >= 0 && packet.PayloadType != payloadType)
-        {
-          continue;
-        }
-
-        capture.PacketsRead++;
-        depacketizer.Write(capture.ElementaryStream, packet);
-
-        // The marker bit ends an access unit, which is the unit a frame count is meaningful in.
-        if (packet.Marker)
-        {
-          capture.FramesRebuilt++;
-        }
+        Consume(media.Data, payloadType, capture, depacketizer);
       }
     }
     catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -214,14 +274,14 @@ internal static class RtspStreamCapture
     capture.FramesDropped = depacketizer.UnitsDropped;
   }
 
-  private static async Task TearDownAsync(RtspConnection connection, CancellationToken cancellationToken)
+  private static async Task TearDownAsync(RtspConnection connection, string uri, CancellationToken cancellationToken)
   {
     try
     {
       // Best effort: a server that has already gone away does not make the capture any less valid.
       using var brief = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
       brief.CancelAfter(TimeSpan.FromSeconds(1));
-      await connection.SendAsync("TEARDOWN", connection.ControlUri, null, brief.Token).ConfigureAwait(false);
+      await connection.SendAsync("TEARDOWN", uri, null, brief.Token).ConfigureAwait(false);
     }
     catch (Exception exception) when (exception is IOException or OperationCanceledException or SocketException)
     {
@@ -294,9 +354,15 @@ internal static class RtspStreamCapture
       return baseUri;
     }
 
-    if (Uri.TryCreate(control, UriKind.Absolute, out var absolute))
+    // Without the scheme separator a value is relative: on Linux and macOS "/track1" also parses as a file.
+    if (control!.IndexOf("://", StringComparison.Ordinal) >= 0 && Uri.TryCreate(control, UriKind.Absolute, out var absolute))
     {
-      return absolute.ToString();
+      return absolute.AbsoluteUri;
+    }
+
+    if (control[0] == '/')
+    {
+      return new Uri(new Uri(baseUri), new Uri(control, UriKind.Relative)).AbsoluteUri;
     }
 
     return baseUri.EndsWith("/", StringComparison.Ordinal)

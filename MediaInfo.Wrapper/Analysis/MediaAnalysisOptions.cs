@@ -69,23 +69,71 @@ public sealed class MediaAnalysisOptions
   /// <summary>
   /// Gets the default options.
   /// </summary>
-  public static MediaAnalysisOptions Default { get; } = new();
+  public static MediaAnalysisOptions Default => new();
 
   /// <summary>
   /// Gets or sets the size of the blocks media data is submitted to the library in.
   /// </summary>
   /// <value>The default value is 64 kilobytes.</value>
-  public int BufferSize { get; set; } = 64 * 1024;
+  /// <exception cref="ArgumentOutOfRangeException">The value is not greater than zero.</exception>
+  public int BufferSize
+  {
+    get => _bufferSize;
+    set => _bufferSize = value > 0
+      ? value
+      : throw new ArgumentOutOfRangeException(nameof(value), value, "The buffer must hold at least one byte.");
+  }
+
+  private int _bufferSize = 64 * 1024;
+
+  /// <summary>
+  /// Gets or sets the greatest number of bytes read from a stream.
+  /// </summary>
+  /// <remarks>
+  /// A stream that cannot seek may never end, and the library may never decide that it has seen enough. A stream that
+  /// can seek is read where the library asks to, and a damaged or hostile file can make it ask for ever. When the limit
+  /// is reached the analysis goes on with what has been read, and the result carries a warning.
+  /// </remarks>
+  /// <value>
+  /// The default value is <see langword="null"/>. A stream that cannot seek is then read to its end or until the library
+  /// is done. A stream that can seek is read up to four times its length plus 32 MiB, which no parse comes near.
+  /// </value>
+  public long? MaximumStreamBytes { get; set; }
 
   /// <summary>
   /// Gets or sets a value indicating whether blocking calls into the native library are moved off the calling thread.
   /// </summary>
   /// <remarks>
-  /// This keeps the calling thread responsive, but it does not make the call cancellable. Opening a file or a network
-  /// media runs to completion inside the library even when the analysis has already been abandoned.
+  /// This keeps the calling thread responsive and lets a cancellation or a timeout release the caller at once. It does
+  /// not interrupt the call: opening a file or a network media still runs to completion inside the library, on its own
+  /// thread, and holds the file or the connection until it does. When the value is <see langword="false"/> the call runs
+  /// on the calling thread and nothing can release the caller before it returns.
   /// </remarks>
   /// <value>The default value is <see langword="true"/>.</value>
   public bool OffloadBlockingCalls { get; set; } = true;
+
+  /// <summary>
+  /// Gets or sets how many native calls may still be running after the caller gave up on them.
+  /// </summary>
+  /// <remarks>
+  /// A timeout or a cancellation releases the caller, not the native call: it keeps its thread, and with a network
+  /// media its connection, until the library returns, which for a server that never answers is never. The library
+  /// offers no timeout of its own. Once this many such calls are outstanding, a new analysis that needs the library is
+  /// refused at once with <see cref="Results.AnalysisFailureReason.Busy"/> instead of adding another thread and connection, and
+  /// analyses are accepted again as the outstanding calls return. Counted per analyzer. Only meaningful while
+  /// <see cref="OffloadBlockingCalls"/> is <see langword="true"/>.
+  /// </remarks>
+  /// <value>The default value is 16.</value>
+  /// <exception cref="ArgumentOutOfRangeException">The value is not greater than zero.</exception>
+  public int MaximumAbandonedNativeCalls
+  {
+    get => _maximumAbandonedNativeCalls;
+    set => _maximumAbandonedNativeCalls = value > 0
+      ? value
+      : throw new ArgumentOutOfRangeException(nameof(value), value, "At least one abandoned call must be allowed.");
+  }
+
+  private int _maximumAbandonedNativeCalls = 16;
 
   /// <summary>
   /// Gets or sets the maximum number of disc titles that are probed to determine their duration.

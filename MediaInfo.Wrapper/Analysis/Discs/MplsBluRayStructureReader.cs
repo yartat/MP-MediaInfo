@@ -39,6 +39,10 @@ public sealed class MplsBluRayStructureReader : IDiscStructureReader
   private const string StreamFolderName = "STREAM";
   private const string PlaylistFolderName = "PLAYLIST";
 
+  // A playlist of a real disc is a few kilobytes. A file far larger than that is not one, and reading it into memory
+  // would be a way to make the analysis allocate whatever the folder holds.
+  private const long MaximumPlaylistSize = 16 * 1024 * 1024;
+
   private static readonly TimeSpan ShortestTitle = TimeSpan.FromMinutes(1);
 
   private readonly IFileSystem _fileSystem;
@@ -84,12 +88,22 @@ public sealed class MplsBluRayStructureReader : IDiscStructureReader
 
     var clips = _fileSystem
       .GetFiles(streamFolder, "*.m2ts", SearchOption.TopDirectoryOnly)
-      .ToDictionary(x => Path.GetFileNameWithoutExtension(x), x => x, StringComparer.OrdinalIgnoreCase);
+      .GroupBy(x => Path.GetFileNameWithoutExtension(x), StringComparer.OrdinalIgnoreCase)
+
+      // On a file system that tells the case of names apart, 00001.m2ts and 00001.M2TS are two files for one clip.
+      .ToDictionary(
+        group => group.Key,
+        group => group.OrderBy(x => x, StringComparer.Ordinal).First(),
+        StringComparer.OrdinalIgnoreCase);
 
     var totalSize = _fileSystem.GetFiles(discRoot, "*", SearchOption.AllDirectories).Sum(_fileSystem.GetFileLength);
 
     var titles = new List<BluRayPlaylist>();
     var seen = new HashSet<string>(StringComparer.Ordinal);
+
+    // A playlist may play one clip thousands of times, and every playlist of a disc plays the same few clips.
+    var sizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+    long SizeOf(string path) => sizes.TryGetValue(path, out var size) ? size : sizes[path] = _fileSystem.GetFileLength(path);
 
     foreach (var playlistFile in playlistFiles)
     {
@@ -107,7 +121,7 @@ public sealed class MplsBluRayStructureReader : IDiscStructureReader
           item.ClipId,
           clips[item.ClipId],
           item.Duration,
-          _fileSystem.GetFileLength(clips[item.ClipId])))
+          SizeOf(clips[item.ClipId])))
         .ToArray();
 
       if (resolved.Length == 0)
@@ -148,6 +162,11 @@ public sealed class MplsBluRayStructureReader : IDiscStructureReader
   {
     try
     {
+      if (_fileSystem.GetFileLength(path) > MaximumPlaylistSize)
+      {
+        return [];
+      }
+
       using var stream = _fileSystem.OpenRead(path);
       using var buffer = new MemoryStream();
       stream.CopyTo(buffer);
@@ -209,7 +228,20 @@ public sealed class FallbackDiscStructureReader : IDiscStructureReader
     MediaAnalysisContext context,
     CancellationToken cancellationToken)
   {
-    var structure = await _preferred.ReadAsync(discRoot, context, cancellationToken).ConfigureAwait(false);
+    DiscStructure? structure = null;
+    try
+    {
+      structure = await _preferred.ReadAsync(discRoot, context, cancellationToken).ConfigureAwait(false);
+    }
+    catch (Exception exception) when (exception is not OperationCanceledException)
+    {
+      // A navigation table that cannot be read is no reason not to describe the disc from its folders.
+      context.Report(
+        new AnalysisProgress(
+          AnalysisPhase.DiscoveringStructure,
+          Detail: $"The navigation tables of '{discRoot}' could not be read ({exception.Message}); using the folders."));
+    }
+
     return structure ?? await _fallback.ReadAsync(discRoot, context, cancellationToken).ConfigureAwait(false);
   }
 }

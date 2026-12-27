@@ -166,6 +166,11 @@ public class VideoStream : LanguageMediaStream
   public ChromaSubSampling SubSampling { get; set; }
 
   /// <summary>
+  /// Gets or sets the position of the chroma samples relative to luma, for example "Type 2".
+  /// </summary>
+  public string ChromaSubsamplingPosition { get; set; } = string.Empty;
+
+  /// <summary>
   /// Gets or sets the stream duration.
   /// </summary>
   /// <value>
@@ -220,6 +225,11 @@ public class VideoStream : LanguageMediaStream
   /// The HDR format derived from MediaInfo metadata, including HDR10, Dolby Vision, HLG, and HDR Vivid.
   /// </value>
   public Hdr Hdr { get;set; }
+
+  /// <summary>
+  /// Gets or sets the HDR properties of the video stream, including the Dolby Vision metadata.
+  /// </summary>
+  public HdrInfo HdrInfo { get; set; } = new();
 
   /// <summary>
   /// Gets or sets the video bit depth.
@@ -285,11 +295,21 @@ public class VideoStream : LanguageMediaStream
   /// <value>
   /// The video rotation in degrees.
   /// </value>
+  /// <remarks>
+  /// The library 26.12 reports it from -180 to 180 (-90 instead of 270), and for a quarter turn gives
+  /// <see cref="Width"/> and <see cref="Height"/> as displayed, not as stored.
+  /// </remarks>
   public double Rotation { get; set; }
+
+  /// <summary>
+  /// Gets or sets the mirroring of the video, for example "Horizontal". Empty when the video is not mirrored.
+  /// </summary>
+  public string Mirror { get; set; } = string.Empty;
 
   private string GetVideoResolution()
   {
-    var result = (Width, Height) switch
+    // The class of a picture does not depend on its orientation: 720x1280 is as much 720 as 1280x720.
+    var result = (Math.Max(Width, Height), Math.Min(Width, Height)) switch
     {
       var (width, height) when width >= 7680 || height >= 4320 => "4320",
       var (width, height) when width >= 3200 || height >= 2100 => "2160",

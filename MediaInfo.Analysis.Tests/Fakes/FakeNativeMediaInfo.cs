@@ -27,6 +27,9 @@ public sealed class FakeMediaProfile
   /// <summary>Gets or sets a value indicating whether the media can be opened.</summary>
   public bool CanOpen { get; set; } = true;
 
+  /// <summary>Gets or sets a gate that opening the media waits for, to simulate a native call that does not return.</summary>
+  public System.Threading.ManualResetEventSlim? OpenGate { get; set; }
+
   /// <summary>Gets the number of streams of each kind the media reports.</summary>
   public Dictionary<StreamKind, int> Counts { get; } = [];
 
@@ -62,6 +65,33 @@ public sealed class FakeMediaProfile
   {
     _indexed[(kind, number, parameter)] = value;
     return this;
+  }
+
+  // The fields a media adds to a stream follow those of the library's table: 399 of them for video in 26.12.
+  private const int FirstExtraField = 399;
+
+  private readonly List<(StreamKind Kind, int Number, string Name, string Value)> _extras = [];
+
+  /// <summary>Adds a field that the library answers for by its number only, as 26.12 does for Dolby Vision.</summary>
+  public FakeMediaProfile AddExtra(StreamKind kind, int number, string name, string value)
+  {
+    _extras.Add((kind, number, name, value));
+    return this;
+  }
+
+  internal int CountFields(StreamKind kind, int number) =>
+    FirstExtraField + _extras.FindAll(x => x.Kind == kind && x.Number == number).Count;
+
+  internal string? GetExtra(StreamKind kind, int number, int parameter, InfoKind kindOfInfo)
+  {
+    var extras = _extras.FindAll(x => x.Kind == kind && x.Number == number);
+    var index = parameter - FirstExtraField;
+    if (index < 0 || index >= extras.Count)
+    {
+      return null;
+    }
+
+    return kindOfInfo == InfoKind.Name ? extras[index].Name : extras[index].Value;
   }
 
   internal string Get(StreamKind kind, int number, string parameter) =>
@@ -118,6 +148,8 @@ public sealed class FakeNativeMediaInfo : INativeMediaInfo
       return false;
     }
 
+    profile.OpenGate?.Wait();
+
     _profile = profile;
     return true;
   }
@@ -151,7 +183,7 @@ public sealed class FakeNativeMediaInfo : INativeMediaInfo
 
   /// <inheritdoc />
   public string Get(StreamKind streamKind, int streamNumber, int parameter, InfoKind kindOfInfo) =>
-    Get(streamKind, streamNumber, parameter);
+    _profile?.GetExtra(streamKind, streamNumber, parameter, kindOfInfo) ?? Get(streamKind, streamNumber, parameter);
 
   /// <inheritdoc />
   public string Get(StreamKind streamKind, int streamNumber, string parameter, InfoKind kindOfInfo) =>
@@ -166,7 +198,8 @@ public sealed class FakeNativeMediaInfo : INativeMediaInfo
     _profile?.Get(streamKind, streamNumber, parameter) ?? string.Empty;
 
   /// <inheritdoc />
-  public int CountGet(StreamKind streamKind, int streamNumber) => CountGet(streamKind);
+  public int CountGet(StreamKind streamKind, int streamNumber) =>
+    streamNumber < 0 ? CountGet(streamKind) : _profile?.CountFields(streamKind, streamNumber) ?? 0;
 
   /// <inheritdoc />
   public int CountGet(StreamKind streamKind) =>

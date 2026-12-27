@@ -9,6 +9,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using MediaInfo.Analysis.Http;
 using MediaInfo.Analysis.Results;
 using MediaInfo.Analysis.Sources;
 
@@ -59,13 +60,37 @@ public sealed class RetryingAnalyzer : MediaInfoAnalyzerDecorator
   /// <returns>Returns <see langword="true"/> when the analysis is worth repeating; otherwise, <see langword="false"/>.</returns>
   public static bool IsWorthRepeating(MediaAnalysisResult result) =>
     !result.Success &&
-    result.Failure?.Reason is AnalysisFailureReason.NativeOpenFailed or AnalysisFailureReason.Unknown;
+    result.Failure?.Reason is AnalysisFailureReason.NativeOpenFailed or AnalysisFailureReason.Unknown &&
+    !IsRefusal(result.Failure.Exception);
+
+  // A 4xx answer says the request itself is wrong, and repeating a wrong password can lock the account. 408 and 429
+  // ask for a later attempt.
+  // RTSP answers with the same codes, and 453 (not enough bandwidth) asks for a later attempt too.
+  private static bool IsRefusal(Exception? exception)
+  {
+    // The RTSP assembly cannot be named from here, so it puts the status of its refusals into the exception data.
+    var status = exception is HttpMediaException http ? (int?)http.Status : exception?.Data["StatusCode"] as int?;
+    return status is >= 400 and < 500 and not 408 and not 429 and not 453;
+  }
+
+  internal static readonly TimeSpan LongestDelay = TimeSpan.FromMinutes(1);
+
+  // Every attempt waits twice as long as the one before, up to a limit, so that a long series of attempts cannot overflow.
+  internal static TimeSpan NextDelay(TimeSpan delay) =>
+    delay >= TimeSpan.FromTicks(LongestDelay.Ticks / 2) ? LongestDelay : delay + delay;
 
   /// <inheritdoc />
   public override async Task<MediaAnalysisResult> AnalyzeAsync(
     IMediaSource source,
     CancellationToken cancellationToken = default)
   {
+    // A stream is consumed by the first attempt: the second one would read from where the first stopped, or from a
+    // stream that has been closed, and its failure would hide the reason of the first.
+    if (source is StreamMediaSource)
+    {
+      return await Inner.AnalyzeAsync(source, cancellationToken).ConfigureAwait(false);
+    }
+
     var delay = _delay;
     MediaAnalysisResult result;
 
@@ -78,7 +103,7 @@ public sealed class RetryingAnalyzer : MediaInfoAnalyzerDecorator
       }
 
       await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
-      delay += delay;
+      delay = NextDelay(delay);
     }
   }
 }

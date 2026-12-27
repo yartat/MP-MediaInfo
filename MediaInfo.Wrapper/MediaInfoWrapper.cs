@@ -121,6 +121,8 @@ namespace MediaInfo
       Subtitles = new List<SubtitleStream>();
       Chapters = new List<ChapterStream>();
       MenuStreams = new List<MenuStream>();
+      ImageStreams = new List<ImageStream>();
+      Warnings = new List<string>();
       Size = size;
     }
 
@@ -143,7 +145,7 @@ namespace MediaInfo
     /// <param name="logger">The logger instance. Optional.</param>
     public MediaInfoWrapper(Stream inputStream, string pathToDll, ILogger? logger)
 #endif
-      : this(inputStream.Length, logger)
+      : this(inputStream is { CanSeek: true } ? inputStream.Length : 0L, logger)
     {
       try
       {
@@ -194,7 +196,7 @@ namespace MediaInfo
        : this(0L, logger)
     {
       _filePath = filePath;
-      LogDebug(_logger, "Analyzing media {path}.", filePath);
+      LogDebug(_logger, "Analyzing media {path}.", UrlRedactor.Redact(filePath)!);
       if (string.IsNullOrEmpty(filePath))
       {
         LogError(_logger, "Media file name to processing is null or empty");
@@ -224,24 +226,27 @@ namespace MediaInfo
         return;
       }
 
-      if (isRadio || isTv)
-      {
-        string path = Path.GetDirectoryName(filePath!)!;
-        string fileName = Path.GetFileName(filePath);
-        string[] files = Directory.GetFiles(path!, fileName + "*.ts");
-        if (files.Length > 0)
-        {
-          filePath = files[0];
-        }
-        else
-        {
-          LogWarning(_logger, "Media file is {media}", GetMediaFileType(isTv, isRadio, isRtsp));
-          return;
-        }
-      }
-
       try
       {
+        if (isRadio || isTv)
+        {
+          string path = Path.GetDirectoryName(filePath!)!;
+          string fileName = Path.GetFileName(filePath);
+          var files = Directory
+            .GetFiles(path!, fileName + "*.ts")
+            .Where(x => Path.GetFileName(x).StartsWith(fileName, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+          if (files.Length > 0)
+          {
+            filePath = files[0];
+          }
+          else
+          {
+            LogWarning(_logger, "Media file is {media}", GetMediaFileType(isTv, isRadio, isRtsp));
+            return;
+          }
+        }
+
         // Analyze local file for DVD and BD
         if (!isAvStream)
         {
@@ -318,7 +323,7 @@ namespace MediaInfo
     /// </remarks>
     public void WriteInfo()
     {
-      LogInformation(_logger, "Inspecting media    : {path}", _filePath!);
+      LogInformation(_logger, "Inspecting media    : {path}", UrlRedactor.Redact(_filePath)!);
       if (!Success)
       {
         LogWarning(_logger, "MediaInfo library was not loaded!");
@@ -454,18 +459,20 @@ namespace MediaInfo
     }
 
 #if NETFRAMEWORK
-    private static string? GetPathToMediaInfo(string path, ILogger? logger) =>
-      default(string)
-        .IfExistsPath("./", logger)
-        .IfExistsPath(path, logger)
+    private static string? GetPathToMediaInfo(string path, ILogger? logger)
+    {
+      var assemblyDirectory = Path.GetDirectoryName(typeof(MediaInfoWrapper).Assembly.Location);
+
+      // The folder of the application is trusted, the working directory is not: whoever controls it could put a library
+      // of their own there. So the working directory is the last place to look, and only when nothing else has it.
+      return default(string)
         .IfExistsPath(
-          Path.GetDirectoryName(typeof(MediaInfoWrapper).Assembly.Location),
+          assemblyDirectory is null ? null : Path.IsPathRooted(path) ? path : Path.Combine(assemblyDirectory, path),
           logger)
-        .IfExistsPath(
-          Path.IsPathRooted(path) ?
-            null :
-            Path.Combine(Path.GetDirectoryName(typeof(MediaInfoWrapper).Assembly.Location), path),
-          logger);
+        .IfExistsPath(assemblyDirectory, logger)
+        .IfExistsPath(path, logger)
+        .IfExistsPath("./", logger);
+    }
 #endif
 
     private static long GetDirectorySize(string folderName)
@@ -475,8 +482,36 @@ namespace MediaInfo
         return 0L;
       }
 
-      var result = Directory.GetFiles(folderName).Sum(x => new FileInfo(x).Length);
-      result += Directory.GetDirectories(folderName).Sum(x => GetDirectorySize(x));
+      // A folder is walked with a list of the folders still to visit instead of recursion: a link that leads back into
+      // the folder would otherwise end the process with a stack overflow, which cannot be caught. A link is not followed,
+      // and a folder that cannot be read counts for nothing instead of failing the whole sum.
+      var result = 0L;
+      var pending = new Stack<string>();
+      pending.Push(folderName);
+      while (pending.Count > 0)
+      {
+        var current = pending.Pop();
+        try
+        {
+          foreach (var file in Directory.GetFiles(current))
+          {
+            result += new FileInfo(file).Length;
+          }
+
+          foreach (var directory in Directory.GetDirectories(current))
+          {
+            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) == 0)
+            {
+              pending.Push(directory);
+            }
+          }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+          // Not readable: it is left out of the size.
+        }
+      }
+
       return result;
     }
 
@@ -562,7 +597,7 @@ namespace MediaInfo
 #endif
       if (mediaInfo.Handle == IntPtr.Zero)
       {
-        LogWarning(_logger, "MediaInfo library was not loaded!");
+        LogWarning(_logger, "MediaInfo library was not loaded! {reason}", mediaInfo.LoadFailure ?? string.Empty);
         return;
       }
 
@@ -594,7 +629,7 @@ namespace MediaInfo
 #endif
       if (mediaInfo.Handle == IntPtr.Zero)
       {
-        LogWarning(_logger, "MediaInfo library was not loaded!");
+        LogWarning(_logger, "MediaInfo library was not loaded! {reason}", mediaInfo.LoadFailure ?? string.Empty);
         return;
       }
       else
@@ -604,25 +639,19 @@ namespace MediaInfo
       }
 
 #if !NETFRAMEWORK
-      if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-      {
-        // On Linux/macOS, MediaInfoLib converts the wchar_t path passed to Open() into a
-        // byte path via wcstombs(), which depends on the process' LC_CTYPE locale. .NET does
-        // not call setlocale() itself, so without this the conversion runs in the "C" locale
-        // and multi-byte (e.g. Unicode) file names fail to open.
-        mediaInfo.Option("setlocale_LC_CTYPE", "C.UTF-8");
-      }
+      // The locale is that of the process, so it is set once however many handles are created.
+      global::MediaInfo.Analysis.Native.NativeLocale.Shared.Ensure(mediaInfo);
 #endif
 
       var fileProcessingHandle = mediaInfo.Open(filePath);
       if (fileProcessingHandle == IntPtr.Zero)
       {
-        LogWarning(_logger, "MediaInfo library has not been opened media {path}", filePath);
+        LogWarning(_logger, "MediaInfo library has not been opened media {path}", UrlRedactor.Redact(filePath)!);
         return;
       }
       else
       {
-        LogDebug(_logger, "MediaInfo library successfully opened {path}. (handle={handle})", filePath, fileProcessingHandle);
+        LogDebug(_logger, "MediaInfo library successfully opened {path}. (handle={handle})", UrlRedactor.Redact(filePath)!, fileProcessingHandle);
       }
 
       ParseMedia(mediaInfo);
@@ -640,6 +669,8 @@ namespace MediaInfo
       WritingApplication = mediaInfo.Get(StreamKind.General, 0, (int)NativeMethods.General.General_Encoded_Application);
       WritingLibrary = mediaInfo.Get(StreamKind.General, 0, (int)NativeMethods.General.General_Encoded_Library);
       Attachments = mediaInfo.Get(StreamKind.General, 0, "Attachments");
+      CompliantWith = mediaInfo.Get(StreamKind.General, 0, (int)NativeMethods.General.General_CompliantWith);
+      Iptc = new IptcInfoBuilder(mediaInfo).Build();
       Profile = mediaInfo.Get(StreamKind.General, 0, "Format_Profile");
       FormatVersion = mediaInfo.Get(StreamKind.General, 0, "Format_Version");
       Codec = mediaInfo.Get(StreamKind.General, 0, "CodecID");
@@ -659,15 +690,23 @@ namespace MediaInfo
       // Setup streams
       ProcessingMenuStreams(
         mediaInfo,
-        ProcessingChapterStreams(
+        ProcessingImageStreams(
           mediaInfo,
-          ProcessingSubtitleStreams(
+          ProcessingChapterStreams(
             mediaInfo,
-            ProcessingAudioStreams(
+            ProcessingSubtitleStreams(
               mediaInfo,
-              ProcessingVideoStreams(mediaInfo)))));
+              ProcessingAudioStreams(
+                mediaInfo,
+                ProcessingVideoStreams(mediaInfo))))));
 
-      Success = VideoStreams.Count != 0 || AudioStreams.Count != 0 || Subtitles.Count != 0;
+      Success = VideoStreams.Count != 0 || AudioStreams.Count != 0 || Subtitles.Count != 0 || ImageStreams.Count != 0;
+
+      foreach (var warning in LibraryCompatibility.Inspect(mediaInfo))
+      {
+        Warnings.Add(warning);
+        LogWarning(_logger, "{warning}", warning);
+      }
 
       // Produce capability properties
       if (Success)
@@ -788,6 +827,22 @@ namespace MediaInfo
         var chapter = new ChapterStreamBuilder(mediaInfo, streamNumber++, i).Build();
         LogDebug(_logger, "Add chapter #{i}: name={chapter}", i, chapter.Name);
         Chapters.Add(chapter);
+      }
+
+      return streamNumber;
+    }
+
+    private int ProcessingImageStreams(MediaInfo mediaInfo, int streamNumber)
+    {
+      if (mediaInfo is null)
+      {
+        throw new ArgumentNullException(nameof(mediaInfo));
+      }
+
+      LogDebug(_logger, "Found {images} image streams.", mediaInfo.CountGet(StreamKind.Image));
+      for (var i = 0; i < mediaInfo.CountGet(StreamKind.Image); ++i)
+      {
+        ImageStreams.Add(new ImageStreamBuilder(mediaInfo, streamNumber++, i).Build());
       }
 
       return streamNumber;
@@ -926,7 +981,9 @@ namespace MediaInfo
       try
       {
         return Directory.GetFiles(Path.GetDirectoryName(strFile) ?? string.Empty, filenameNoExt + "*")
-          .Any(x => SubTitleExtensions.ContainsKey(Path.GetExtension(x)));
+          .Any(x =>
+            Path.GetFileName(x).IsSidecarOf(filenameNoExt) &&
+            SubTitleExtensions.ContainsKey(Path.GetExtension(x)));
       }
       catch (Exception ex)
       {
@@ -1204,6 +1261,29 @@ namespace MediaInfo
 
 #endregion
 
+#region public image related properties
+
+    /// <summary>
+    /// Gets the image streams from media. The list is empty if media has no image streams or media was not loaded successfully.
+    /// </summary>
+    public IList<ImageStream> ImageStreams { get; }
+
+    /// <summary>
+    /// A value indicating whether media has image streams. The value is <c>false</c> if media was not loaded successfully.
+    /// </summary>
+    public bool HasImages => ImageStreams.Count > 0;
+
+    /// <summary>
+    /// Gets the warnings about the analysis, for example that the loaded native library does not match the version the
+    /// wrapper was built for. The list is empty when the library is compatible.
+    /// </summary>
+    /// <remarks>
+    /// Values read by field index are unreliable when the list is not empty.
+    /// </remarks>
+    public IList<string> Warnings { get; }
+
+#endregion
+
 #region public common properties
 
     /// <summary>
@@ -1253,6 +1333,18 @@ namespace MediaInfo
     /// The media attachments are determined based on the media file. If media was not loaded successfully, the value is an empty string.
     /// </remarks>
     public string Attachments { get; private set; } = default!;
+
+    /// <summary>
+    /// Gets the specifications the media is compliant with. The value is an empty string if the library does not report
+    /// them or media was not loaded successfully.
+    /// </summary>
+    public string CompliantWith { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Gets the IPTC metadata of the media, or <see langword="null"/> when the media has none or was not loaded
+    /// successfully.
+    /// </summary>
+    public IptcInfo? Iptc { get; private set; }
 
     /// <summary>
     /// Gets the media (container) format version. The value is an empty string if media was not loaded successfully.

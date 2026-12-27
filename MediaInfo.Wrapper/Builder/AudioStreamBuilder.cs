@@ -284,7 +284,7 @@ namespace MediaInfo.Builder
           break;
       }
 
-      result.Duration = TimeSpan.FromMilliseconds(Get<double>((int)NativeMethods.Audio.Audio_Duration, InfoKind.Text, TagBuilderHelper.TryGetDouble, x => ExtractInfo(x, 0)));
+      result.Duration = DurationConverter.FromMilliseconds(Get<double>((int)NativeMethods.Audio.Audio_Duration, InfoKind.Text, TagBuilderHelper.TryGetDouble, x => ExtractInfo(x, 0)));
       result.FrameRate = Get<double>((int)NativeMethods.Audio.Audio_FrameRate, InfoKind.Text, TagBuilderHelper.TryGetDouble, x => ExtractInfo(x, baseIndex));
       result.FrameRateNumerator = Get<int>((int)NativeMethods.Audio.Audio_FrameRate_Num, InfoKind.Text, TagBuilderHelper.TryGetInt);
       result.FrameRateDenominator = Get<int>((int)NativeMethods.Audio.Audio_FrameRate_Den, InfoKind.Text, TagBuilderHelper.TryGetInt);
@@ -294,6 +294,11 @@ namespace MediaInfo.Builder
       result.TimeCodeSettings = Get((int)NativeMethods.Audio.Audio_TimeCode_Settings, InfoKind.Text);
       result.TimeCodeSource = Get((int)NativeMethods.Audio.Audio_TimeCode_Source, InfoKind.Text);
       result.Bitrate = Get<double>((int)NativeMethods.Audio.Audio_BitRate, InfoKind.Text, TagBuilderHelper.TryGetDouble, x => ExtractInfo(x, baseIndex));
+      if (Math.Abs(result.Bitrate) < 1E-7)
+      {
+        result.Bitrate = Get<double>("FromStats_BitRate", TagBuilderHelper.TryGetDouble);
+      }
+
       result.Channel = Get<int>((int)NativeMethods.Audio.Audio_Channel_s_, InfoKind.Text, TagBuilderHelper.TryGetInt, x => ExtractInfo(x, baseIndex));
 
       result.DynamicObjects = Get<int>("NumberOfDynamicObjects", TagBuilderHelper.TryGetInt, x => ExtractInfo(x ?? string.Empty, 0)!);
@@ -314,7 +319,8 @@ namespace MediaInfo.Builder
       }
 
       result.Format = Get((int)NativeMethods.Audio.Audio_Format, InfoKind.Text, x => ExtractInfo(x, 0));
-      result.CodecName = Get((int)NativeMethods.Audio.Audio_Format, InfoKind.Text).ToUpper();
+      result.MuxingMode = Get((int)NativeMethods.Audio.Audio_MuxingMode, InfoKind.Text);
+      result.CodecName = Get((int)NativeMethods.Audio.Audio_Format, InfoKind.Text).ToUpperInvariant();
       result.CodecDescription = Get((int)NativeMethods.Audio.Audio_Format_Commercial, InfoKind.Text);
       result.Tags = new AudioTagBuilder(Info, StreamPosition).Build();
 
@@ -377,7 +383,7 @@ namespace MediaInfo.Builder
     private void ExtractMpegLayer3Audio(AudioStream result)
     {
       var formatProfile = Get((int)NativeMethods.Audio.Audio_Format_Profile, InfoKind.Text)?.Trim();
-      switch (formatProfile?.ToLower())
+      switch (formatProfile?.ToLowerInvariant())
       {
         case "layer 2":
           result.Codec = AudioCodec.MpegLayer2;

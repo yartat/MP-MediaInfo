@@ -29,6 +29,20 @@ else
 }
 ```
 
+HDR, Dolby Vision, images and IPTC metadata, from the same result:
+
+```csharp
+var hdr = result.BestVideoStream?.HdrInfo;
+Console.WriteLine($"{hdr?.Format}, MaxCLL {hdr?.MaxCll}, Dolby Vision {hdr?.DolbyVision?.Profile}");
+
+foreach (var image in result.ImageStreams)
+{
+    Console.WriteLine($"{image.Format} {image.Width}x{image.Height}, gain map: {image.GainMap is not null}");
+}
+
+Console.WriteLine(result.General.Iptc?.Headline);
+```
+
 Files, `http`/`https` URLs, streams, DVD and Blu-ray folders, whole folders, caching, retries, dependency injection and
 RTSP are covered in the [guide](https://github.com/yartat/MP-MediaInfo/blob/master/docs/async-api.md).
 
@@ -42,7 +56,7 @@ Windows (x86, x64, ARM64), Linux (x64, ARM64, glibc and musl) and macOS (x64, AR
 
 ## Links
 
-- [Release notes](https://github.com/yartat/MP-MediaInfo/blob/master/docs/release-notes/26.10.0.md)
+- [Release notes](https://github.com/yartat/MP-MediaInfo/blob/master/docs/release-notes/26.12.0.md)
 - [Issues](https://github.com/yartat/MP-MediaInfo/issues)
 
 BSD 2-Clause. This product uses the MediaInfo library, Copyright (c) 2002-2026 MediaArea.net SARL.

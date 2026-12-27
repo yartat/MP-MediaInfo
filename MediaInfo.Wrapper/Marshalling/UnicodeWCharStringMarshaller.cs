@@ -34,7 +34,7 @@ internal static unsafe class UnicodeWCharStringMarshaller
         return;
       }
 
-      if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+      if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
       {
         var num = checked(Encoding.Unicode.GetByteCount(managed) + 2);
         if (num >= buffer.Length)
@@ -95,7 +95,7 @@ internal static unsafe class UnicodeWCharStringMarshaller
         return;
       }
 
-      if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+      if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
       {
         _result = Marshal.PtrToStringUni((IntPtr)unmanaged);
         return;

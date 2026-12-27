@@ -51,6 +51,13 @@ internal static class IfoParser
 {
   private const int SectorSize = 2048;
 
+  // A sector number from a file is not to be trusted: multiplied as an int it wraps around into an offset that looks valid.
+  private static int SectorOffset(uint sector)
+  {
+    var offset = (long)sector * SectorSize;
+    return offset > int.MaxValue ? -1 : (int)offset;
+  }
+
   private const string VideoManagerSignature = "DVDVIDEO-VMG";
   private const string TitleSetSignature = "DVDVIDEO-VTS";
 
@@ -64,6 +71,14 @@ internal static class IfoParser
   private const int PartOfTitleEntrySize = 4;
   private const int CellPlaybackEntrySize = 24;
 
+  // The limits of the format, and a little more. A title set declares up to 65535 chain pointers and every chain up to
+  // 255 programs, which would be 16 million chapters out of a file of half a megabyte if each pointer were believed.
+  // A disc has a few dozen chains and under a hundred programs in each.
+  internal const int MaximumTitles = 99;
+  internal const int MaximumChainPointers = 2048;
+  internal const int MaximumProgramsPerChain = 99;
+  internal const int MaximumChaptersPerTitleSet = 10_000;
+
   /// <summary>
   /// Reads the titles declared by the video manager.
   /// </summary>
@@ -76,13 +91,13 @@ internal static class IfoParser
       return [];
     }
 
-    var table = (int)BigEndian.U32(videoManager, TitleSearchPointerTableSector) * SectorSize;
+    var table = SectorOffset(BigEndian.U32(videoManager, TitleSearchPointerTableSector));
     if (table <= 0 || table >= videoManager.Length)
     {
       return [];
     }
 
-    var count = BigEndian.U16(videoManager, table);
+    var count = Math.Min((int)BigEndian.U16(videoManager, table), MaximumTitles);
     if (count == 0)
     {
       return [];
@@ -128,14 +143,18 @@ internal static class IfoParser
       return new Dictionary<int, ProgramChain>();
     }
 
-    var table = (int)BigEndian.U32(titleSet, ProgramChainTableSector) * SectorSize;
+    var table = SectorOffset(BigEndian.U32(titleSet, ProgramChainTableSector));
     if (table <= 0 || table >= titleSet.Length)
     {
       return new Dictionary<int, ProgramChain>();
     }
 
-    var count = BigEndian.U16(titleSet, table);
+    var count = Math.Min((int)BigEndian.U16(titleSet, table), MaximumChainPointers);
     var chains = new Dictionary<int, ProgramChain>(count);
+
+    // Pointers may share a target, and a target is read once however many point at it.
+    var read = new Dictionary<int, ProgramChain>();
+    var chapterBudget = MaximumChaptersPerTitleSet;
 
     for (var i = 0; i < count; i++)
     {
@@ -146,7 +165,13 @@ internal static class IfoParser
         continue;
       }
 
-      chains[i + 1] = ReadChain(titleSet, start);
+      if (!read.TryGetValue(start, out var chain))
+      {
+        chain = ReadChain(titleSet, start, ref chapterBudget);
+        read[start] = chain;
+      }
+
+      chains[i + 1] = chain;
     }
 
     return chains;
@@ -165,7 +190,7 @@ internal static class IfoParser
       return map;
     }
 
-    var table = (int)BigEndian.U32(titleSet, PartOfTitleSearchPointerTableSector) * SectorSize;
+    var table = SectorOffset(BigEndian.U32(titleSet, PartOfTitleSearchPointerTableSector));
     if (table <= 0 || table >= titleSet.Length)
     {
       return map;
@@ -191,7 +216,7 @@ internal static class IfoParser
     return map;
   }
 
-  private static ProgramChain ReadChain(ReadOnlySpan<byte> titleSet, int start)
+  private static ProgramChain ReadChain(ReadOnlySpan<byte> titleSet, int start, ref int chapterBudget)
   {
     var duration = ReadPlaybackTime(titleSet, start + 4);
 
@@ -200,7 +225,8 @@ internal static class IfoParser
     var programMap = BigEndian.U16(titleSet, start + 0xE6);
     var cellPlayback = BigEndian.U16(titleSet, start + 0xE8);
 
-    if (programs == 0 || cells == 0 || programMap == 0 || cellPlayback == 0)
+    if (programs == 0 || cells == 0 || programMap == 0 || cellPlayback == 0
+        || programs > MaximumProgramsPerChain || programs > chapterBudget)
     {
       return new ProgramChain(duration, []);
     }
@@ -238,6 +264,7 @@ internal static class IfoParser
       elapsed += chapterLength;
     }
 
+    chapterBudget -= chapters.Count;
     return new ProgramChain(duration, chapters);
   }
 

@@ -21,10 +21,12 @@ namespace MediaInfo.Analysis.Rtsp;
 /// </remarks>
 public sealed class RtspAnalysisOptions
 {
+  private string _userAgent = "MP-MediaInfo";
+
   /// <summary>
   /// Gets the default options.
   /// </summary>
-  public static RtspAnalysisOptions Default { get; } = new();
+  public static RtspAnalysisOptions Default => new();
 
   /// <summary>
   /// Gets or sets how long media is captured for.
@@ -66,11 +68,33 @@ public sealed class RtspAnalysisOptions
   /// <remarks>
   /// Credentials given in the location itself are used when this is not set, so that a caller can pass one URL and
   /// nothing else.
+  /// <para>
+  /// Credentials set here are offered to whichever server each analyzed location names, and RTSP sends them over an
+  /// unencrypted connection. Do not set them on an analyzer that is given locations from others.
+  /// </para>
   /// </remarks>
   public NetworkCredential? Credentials { get; set; }
 
   /// <summary>
+  /// Gets or sets a value indicating whether a server may be answered with basic authentication.
+  /// </summary>
+  /// <remarks>
+  /// Basic authentication sends the user name and the password encoded but not protected, and the connection is not
+  /// encrypted, so anyone on the path can read them. Digest authentication does not have that problem and is always
+  /// preferred when a server offers it. Set the value to <see langword="false"/> to refuse servers that offer only basic.
+  /// </remarks>
+  /// <value>The default value is <see langword="true"/>, because many cameras offer nothing else.</value>
+  public bool AllowBasicAuthentication { get; set; } = true;
+
+  /// <summary>
   /// Gets or sets the user agent the server is told about.
   /// </summary>
-  public string UserAgent { get; set; } = "MP-MediaInfo";
+  /// <exception cref="ArgumentException">The value is empty or holds a line break.</exception>
+  public string UserAgent
+  {
+    get => _userAgent;
+    set => _userAgent = !string.IsNullOrEmpty(value) && value.IndexOfAny(['\r', '\n']) < 0
+      ? value
+      : throw new ArgumentException("The value must be a single non-empty line.", nameof(value));
+  }
 }

@@ -141,6 +141,12 @@ public sealed class LegacyResultAdapter
   /// <summary>Gets the menu streams of the media.</summary>
   public IList<MenuStream> MenuStreams => new List<MenuStream>(_result.MenuStreams);
 
+  /// <summary>Gets the image streams of the media.</summary>
+  public IList<ImageStream> ImageStreams => new List<ImageStream>(_result.ImageStreams);
+
+  /// <summary>Gets the warnings about the analysis, such as a native library that does not match the wrapper.</summary>
+  public IList<string> Warnings => new List<string>(_result.Warnings);
+
   #endregion
 
   #region General
@@ -177,6 +183,12 @@ public sealed class LegacyResultAdapter
 
   /// <summary>Gets the description of the media attachments.</summary>
   public string Attachments => _result.General.Attachments;
+
+  /// <summary>Gets the specifications the media is compliant with.</summary>
+  public string CompliantWith => _result.General.CompliantWith;
+
+  /// <summary>Gets the IPTC metadata of the media, or <see langword="null"/> when it has none.</summary>
+  public IptcInfo? Iptc => _result.General.Iptc;
 
   /// <summary>Gets the duration of the media in milliseconds.</summary>
   public int Duration => (int)_result.General.Duration.TotalMilliseconds;

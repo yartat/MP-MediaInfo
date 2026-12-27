@@ -100,7 +100,24 @@ namespace MediaInfo.Builder
       { "1.6", AspectRatio.WideScreenDisplay },
       { "1.85", AspectRatio.WideScreen },
       { "21:9", AspectRatio.CinemaScope },
-      { "2.334", AspectRatio.CinemaScope }
+      { "2.334", AspectRatio.CinemaScope },
+
+      // Portrait video: the same ratio turned by a quarter. Width and Height tell the orientation.
+      { "4:5", AspectRatio.HighEndDataGraphics },
+      { "0.800", AspectRatio.HighEndDataGraphics },
+      { "3:4", AspectRatio.FullScreen },
+      { "0.750", AspectRatio.FullScreen },
+      { "2:3", AspectRatio.DigitalSlrCameras },
+      { "0.667", AspectRatio.DigitalSlrCameras },
+      { "9:16", AspectRatio.HighDefinitionTv },
+      { "0.562", AspectRatio.HighDefinitionTv },
+      { "0.563", AspectRatio.HighDefinitionTv },
+      { "10:16", AspectRatio.WideScreenDisplay },
+      { "0.625", AspectRatio.WideScreenDisplay },
+      { "0.541", AspectRatio.WideScreen },
+      { "9:21", AspectRatio.CinemaScope },
+      { "0.428", AspectRatio.CinemaScope },
+      { "0.429", AspectRatio.CinemaScope }
     };
 
     private static readonly Dictionary<string, StereoMode> StereoModes = new(StringComparer.OrdinalIgnoreCase)
@@ -121,35 +138,12 @@ namespace MediaInfo.Builder
       { "both eyes laced in one block (right eye first)", StereoMode.BothEyesLacedRight }
     };
 
-    private static readonly Dictionary<string, Hdr> HdrFormats = new(StringComparer.OrdinalIgnoreCase)
-    {
-      { "Dolby Vision", Hdr.DolbyVision },
-      { "Dolby Vision Metadata", Hdr.DolbyVision },
-      { "SMPTE ST 2094-10", Hdr.DolbyVision },
-      { "HDR10", Hdr.HDR10 },
-      { "PQ", Hdr.HDR10 },
-      { "SMPTE ST 2086", Hdr.HDR10 },
-      { "HDR10 Plus", Hdr.HDR10Plus },
-      { "HDR10+", Hdr.HDR10Plus },
-      { "SMPTE ST 2094 App 4", Hdr.HDR10Plus },
-      { "HDR10+ Profile A", Hdr.HDR10Plus },
-      { "HDR10+ Profile B", Hdr.HDR10Plus },
-      { "SL-HDR", Hdr.SLHDR1 },
-      { "SL-HDR1", Hdr.SLHDR1 },
-      { "SL-HDR2", Hdr.SLHDR2 },
-      { "SL-HDR3", Hdr.SLHDR3 },
-      { "HLG", Hdr.HLG },
-      { "HLG+", Hdr.HLGPlus },
-      { "HDR Vivid", Hdr.HdrVivid },
-      { "HDR Vivid Metadata", Hdr.HdrVivid },
-      { "T/UWA 005 (HDR Vivid)", Hdr.HdrVivid },
-    };
-
     private static readonly Dictionary<string, VideoCodec> VideoCodecs = new(StringComparer.OrdinalIgnoreCase)
     {
       { "V_UNCOMPRESSED", VideoCodec.Uncompressed },
       { "V_DIRAC", VideoCodec.Dirac },
       { "DIRAC", VideoCodec.Dirac },
+      { "VC-2", VideoCodec.Dirac },
       { "MPEG-4 Visual", VideoCodec.Mpeg4 },
       { "V_MPEG4/IS0/SP", VideoCodec.Mpeg4Is0Sp },
       { "V_MPEG4/IS0/ASP", VideoCodec.Mpeg4Is0Asp },
@@ -360,6 +354,12 @@ namespace MediaInfo.Builder
       {
         result.Bitrate = Get<double>((int)NativeMethods.Video.Video_BitRate_Maximum, InfoKind.Text, TagBuilderHelper.TryGetDouble);
       }
+
+      if (Math.Abs(result.Bitrate) < 1E-7)
+      {
+        result.Bitrate = Get<double>("FromStats_BitRate", TagBuilderHelper.TryGetDouble);
+      }
+
       result.AspectRatio = Get<AspectRatio>((int)NativeMethods.Video.Video_DisplayAspectRatio, InfoKind.Text, TryGetAspectRatio);
       result.DisplayAspectRatio = Get((int)NativeMethods.Video.Video_DisplayAspectRatio, InfoKind.Text);
       result.ScanType = Get((int)NativeMethods.Video.Video_ScanType, InfoKind.Text);
@@ -412,11 +412,12 @@ namespace MediaInfo.Builder
           {
             result.Codec = additionalCodec;
           }
+
           break;
       }
 
       result.CodecProfile = Get((int)NativeMethods.Video.Video_Format_Profile, InfoKind.Text);
-      result.Duration = TimeSpan.FromMilliseconds(Get<double>((int)NativeMethods.Video.Video_Duration, InfoKind.Text, TagBuilderHelper.TryGetDouble));
+      result.Duration = DurationConverter.FromMilliseconds(Get<double>((int)NativeMethods.Video.Video_Duration, InfoKind.Text, TagBuilderHelper.TryGetDouble));
       result.TimeCodeFirstFrame = Get((int)NativeMethods.Video.Video_TimeCode_FirstFrame, InfoKind.Text);
       result.TimeCodeLastFrame = Get((int)NativeMethods.Video.Video_TimeCode_LastFrame, InfoKind.Text);
       result.TimeCodeDropFrame = Get<bool>((int)NativeMethods.Video.Video_TimeCode_DropFrame, InfoKind.Text, TagBuilderHelper.TryGetBool);
@@ -428,20 +429,13 @@ namespace MediaInfo.Builder
       result.Standard = Get<VideoStandard>((int)NativeMethods.Video.Video_Standard, InfoKind.Text, TryGetStandard);
       result.SubSampling = Get<ChromaSubSampling>((int)NativeMethods.Video.Video_ChromaSubsampling, InfoKind.Text, TryGetSubSampling);
       result.CodecName = GetFullCodecName(result.CodecProfile);
-      result.Hdr = Get<Hdr>((int)NativeMethods.Video.Video_HDR_Format, InfoKind.Text, TryGetHdr);
-      if (result.Hdr == Hdr.None)
-      {
-        result.Hdr = Get<Hdr>((int)NativeMethods.Video.Video_HDR_Format_Compatibility, InfoKind.Text, TryGetHdr);
-      }
-      if (result.Hdr == Hdr.None)
-      {
-        result.Hdr = Get<Hdr>((int)NativeMethods.Video.Video_transfer_characteristics, InfoKind.Text, TryGetHdr);
-      }
+      result.ChromaSubsamplingPosition = Get((int)NativeMethods.Video.Video_ChromaSubsampling_Position, InfoKind.Text);
+      result.HdrInfo = new HdrInfoBuilder(Info, StreamPosition).Build();
+      result.Hdr = result.HdrInfo.Format;
 
       result.Tags = new VideoTagBuilder(Info, StreamPosition).Build();
-            
       result.Rotation = Get<double>((int)NativeMethods.Video.Video_Rotation, InfoKind.Text, TagBuilderHelper.TryGetDouble);
-
+      result.Mirror = Get("Mirror");
       return result;
     }
 
@@ -476,37 +470,11 @@ namespace MediaInfo.Builder
     private static bool TryGetSubSampling(string source, out ChromaSubSampling result) =>
       ChromaSubSamplings.TryGetValue(source, out result);
 
-    private static bool TryGetHdr(string source, out Hdr result) =>
-      HdrFormats.TryGetValue(source, out result);
-
     private static bool TryGetFrameRateMode(string source, out FrameRateMode result) =>
       FrameRateModes.TryGetValue(source, out result);
 
-    private string GetFullCodecName(string codecProfile)
-    {
-      var strFormat = Get((int)NativeMethods.Video.Video_Format_Commercial, InfoKind.Text);
-      var strCodec = Get((int)NativeMethods.Video.Video_CodecID, InfoKind.Text);
-
-      var strCodecVer = Get((int)NativeMethods.Video.Video_Format_Version, InfoKind.Text).ToUpper();
-      if (strCodec == "MPEG-4 VISUAL")
-      {
-        strCodec = Get((int)NativeMethods.Video.Video_CodecID, InfoKind.Text).ToUpperInvariant();
-      }
-      else
-      {
-        if (!string.IsNullOrEmpty(strCodecVer))
-        {
-          strCodec = (strCodec + " " + strCodecVer).Trim();
-          var strCodecProf = Get((int)NativeMethods.Video.Video_Format_Profile, InfoKind.Text).ToUpper();
-          if (strCodecProf != "MAIN@MAIN")
-          {
-            strCodec = (strCodec + " " + strCodecProf).Trim();
-          }
-        }
-      }
-
-      return strFormat + (string.IsNullOrEmpty(codecProfile) ? string.Empty : " " + codecProfile);
-      //return strCodec.Replace("+", "PLUS");
-    }
+    private string GetFullCodecName(string codecProfile) =>
+      Get((int)NativeMethods.Video.Video_Format_Commercial, InfoKind.Text) +
+      (string.IsNullOrEmpty(codecProfile) ? string.Empty : " " + codecProfile);
   }
 }

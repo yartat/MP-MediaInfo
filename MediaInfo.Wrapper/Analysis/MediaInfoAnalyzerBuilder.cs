@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MediaInfo.Analysis.Abstractions;
 using MediaInfo.Analysis.Decorators;
+using MediaInfo.Analysis.Http;
 using MediaInfo.Analysis.Native;
 using MediaInfo.Analysis.Pipeline;
 using MediaInfo.Analysis.Strategies;
@@ -24,13 +25,16 @@ namespace MediaInfo.Analysis;
 /// </summary>
 /// <remarks>
 /// The order the concerns are requested in does not matter. They are always composed outermost first as logging,
-/// validation, caching, timeout, retry, concurrency limit and subtitle discovery, so that logging sees every outcome
-/// including a rejected media, a cached answer costs nothing, and a latency budget covers the wait for a free slot as
-/// well as the analysis itself.
+/// validation, subtitle discovery, caching, timeout, retry and concurrency limit, so that logging sees every outcome
+/// including a rejected media, a cached answer costs nothing, a latency budget covers the wait for a free slot as well
+/// as the analysis itself, and subtitle files that appear after the first analysis are noticed even when the rest of
+/// the answer comes from the cache.
 /// </remarks>
 public sealed class MediaInfoAnalyzerBuilder
 {
   private readonly List<IMediaAnalysisStrategy> _strategies = [];
+  private readonly List<IMediaAnalysisStrategy> _additionalStrategies = [];
+  private HttpAnalysisOptions? _http;
 
   private INativeMediaInfoFactory? _nativeFactory;
   private IFileSystem? _fileSystem;
@@ -142,6 +146,21 @@ public sealed class MediaInfoAnalyzerBuilder
   }
 
   /// <summary>
+  /// Adds a strategy next to the default ones.
+  /// </summary>
+  /// <remarks>
+  /// The default strategies are created when the analyzer is built, with the file system the builder was given, so the
+  /// order of the calls does not matter. Unlike <see cref="AddStrategy"/>, this does not replace the default set.
+  /// </remarks>
+  /// <param name="strategy">The strategy to add.</param>
+  /// <returns>Returns this builder.</returns>
+  public MediaInfoAnalyzerBuilder WithStrategy(IMediaAnalysisStrategy strategy)
+  {
+    _additionalStrategies.Add(strategy ?? throw new ArgumentNullException(nameof(strategy)));
+    return this;
+  }
+
+  /// <summary>
   /// Records the analysis through the specified logger.
   /// </summary>
   /// <param name="logger">The logger to record through.</param>
@@ -212,6 +231,24 @@ public sealed class MediaInfoAnalyzerBuilder
   }
 
   /// <summary>
+  /// Sets how <c>http</c> and <c>https</c> locations are read.
+  /// </summary>
+  /// <remarks>
+  /// They are read by the analyzer, with timeouts, and not by the native library. See <see cref="HttpAnalysisOptions"/>.
+  /// Without this call the defaults apply, and adding a strategy with <see cref="AddStrategy"/> leaves this setting
+  /// unused, because the default set is then not created.
+  /// </remarks>
+  /// <param name="configure">Changes the options, or <see langword="null"/> to keep the defaults.</param>
+  /// <returns>Returns this builder.</returns>
+  public MediaInfoAnalyzerBuilder WithHttp(Action<HttpAnalysisOptions>? configure = null)
+  {
+    var options = new HttpAnalysisOptions();
+    configure?.Invoke(options);
+    _http = options;
+    return this;
+  }
+
+  /// <summary>
   /// Reports whether subtitle files sit next to the analyzed media.
   /// </summary>
   /// <returns>Returns this builder.</returns>
@@ -237,17 +274,14 @@ public sealed class MediaInfoAnalyzerBuilder
       _selection ?? DefaultStreamSelectionStrategy.Instance);
 
     var context = new MediaAnalysisContext(probe, fileSystem, _options, _progress);
-    var strategies = _strategies.Count > 0
-      ? _strategies
-      : MediaInfoAnalyzer.CreateDefaultStrategies(fileSystem).ToList();
+    var strategies = (_strategies.Count > 0
+        ? _strategies
+        : MediaInfoAnalyzer.CreateDefaultStrategies(fileSystem, _http))
+      .Concat(_additionalStrategies)
+      .ToList();
 
     // Composed from the core outwards, so that the outermost wrapper is the first one in the documented order.
     IMediaInfoAnalyzer analyzer = new MediaInfoAnalyzer(new PriorityStrategySelector(strategies), context);
-
-    if (_externalSubtitles)
-    {
-      analyzer = new ExternalSubtitleAnalyzer(analyzer, fileSystem);
-    }
 
     if (_concurrency is { } concurrency)
     {
@@ -267,6 +301,13 @@ public sealed class MediaInfoAnalyzerBuilder
     if (_caching)
     {
       analyzer = new CachingAnalyzer(analyzer, _cache ?? new MemoryAnalysisCache(_cacheTimeToLive), fileSystem);
+    }
+
+    // Outside the cache: the folder next to the media is not part of what the cache key describes, so the answer
+    // about subtitle files is worked out again on every call.
+    if (_externalSubtitles)
+    {
+      analyzer = new ExternalSubtitleAnalyzer(analyzer, fileSystem);
     }
 
     if (_validation)

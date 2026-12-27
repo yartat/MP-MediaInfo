@@ -11,6 +11,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using MediaInfo.Analysis.Results;
+using MediaInfo.Model;
 
 namespace MediaInfo.Analysis.Decorators;
 
@@ -18,8 +19,9 @@ namespace MediaInfo.Analysis.Decorators;
 /// Stores the outcome of an analysis so that the same media does not have to be read twice.
 /// </summary>
 /// <remarks>
-/// A <see cref="MediaAnalysisResult"/> is immutable, so an entry can be handed to any number of callers on any number
-/// of threads. An implementation must be safe to call concurrently.
+/// The streams of a <see cref="MediaAnalysisResult"/> can be changed by whoever holds it. The analyzer passes copies to
+/// <see cref="Set"/> and copies what <see cref="TryGet"/> returns, so an implementation does not have to. An
+/// implementation must be safe to call concurrently.
 /// </remarks>
 public interface IAnalysisCache
 {
@@ -51,7 +53,7 @@ public interface IAnalysisCache
 }
 
 /// <summary>
-/// Keeps analysis outcomes in memory, for a limited time and up to a limited count.
+/// Keeps analysis outcomes in memory, for a limited time and up to a limited count and size.
 /// </summary>
 /// <remarks>
 /// When the cache is full the oldest entry is evicted. This is deliberately simpler than a least recently used
@@ -62,6 +64,7 @@ public sealed class MemoryAnalysisCache : IAnalysisCache
   private readonly ConcurrentDictionary<string, Entry> _entries = new(StringComparer.Ordinal);
   private readonly TimeSpan _timeToLive;
   private readonly int _capacity;
+  private readonly long _maximumBytes = 64L * 1024 * 1024;
 
   /// <summary>
   /// Initializes a new instance of the <see cref="MemoryAnalysisCache"/> class.
@@ -78,6 +81,24 @@ public sealed class MemoryAnalysisCache : IAnalysisCache
 
     _timeToLive = timeToLive ?? TimeSpan.MaxValue;
     _capacity = capacity;
+  }
+
+  /// <summary>
+  /// Initializes a new instance of the <see cref="MemoryAnalysisCache"/> class with a limit on the size of its entries.
+  /// </summary>
+  /// <param name="timeToLive">How long an entry stays valid, or <see langword="null"/> to keep entries indefinitely.</param>
+  /// <param name="capacity">The greatest number of entries to keep.</param>
+  /// <param name="maximumBytes">The greatest size of the reports and covers kept.</param>
+  /// <exception cref="ArgumentOutOfRangeException">A limit is not greater than zero.</exception>
+  public MemoryAnalysisCache(TimeSpan? timeToLive, int capacity, long maximumBytes)
+    : this(timeToLive, capacity)
+  {
+    if (maximumBytes <= 0)
+    {
+      throw new ArgumentOutOfRangeException(nameof(maximumBytes), maximumBytes, "The size must be greater than zero.");
+    }
+
+    _maximumBytes = maximumBytes;
   }
 
   /// <summary>
@@ -112,7 +133,14 @@ public sealed class MemoryAnalysisCache : IAnalysisCache
       return;
     }
 
-    _entries[key] = new Entry(result, DateTimeOffset.UtcNow);
+    var bytes = SizeOf(result);
+    if (bytes > _maximumBytes)
+    {
+      _entries.TryRemove(key, out _);
+      return;
+    }
+
+    _entries[key] = new Entry(result, DateTimeOffset.UtcNow, bytes);
     Trim();
   }
 
@@ -133,7 +161,7 @@ public sealed class MemoryAnalysisCache : IAnalysisCache
 
   private void Trim()
   {
-    while (_entries.Count > _capacity)
+    while (_entries.Count > _capacity || _entries.Sum(x => x.Value.Bytes) > _maximumBytes)
     {
       var oldest = _entries.OrderBy(x => x.Value.StoredAt).Select(x => x.Key).FirstOrDefault();
       if (oldest is null || !_entries.TryRemove(oldest, out _))
@@ -144,5 +172,14 @@ public sealed class MemoryAnalysisCache : IAnalysisCache
     }
   }
 
-  private sealed record Entry(MediaAnalysisResult Result, DateTimeOffset StoredAt);
+  // The report and the cover art are what make an entry large, the rest is small beside them.
+  private static long SizeOf(MediaAnalysisResult result) =>
+    (2L * result.General.Text.Length) +
+    result.VideoStreams.Select(x => (BaseTags)x.Tags)
+      .Concat(result.AudioStreams.Select(x => (BaseTags)x.Tags))
+      .Append(result.General.Tags)
+      .SelectMany(x => x.Covers)
+      .Sum(x => (long)(x.Data?.Length ?? 0));
+
+  private sealed record Entry(MediaAnalysisResult Result, DateTimeOffset StoredAt, long Bytes);
 }

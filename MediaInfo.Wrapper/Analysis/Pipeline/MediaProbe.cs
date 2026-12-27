@@ -26,6 +26,7 @@ public sealed class MediaProbe
 {
   private readonly INativeMediaInfoFactory _factory;
   private readonly MediaStreamCollector _collector;
+  private int _abandoned;
 
   /// <summary>
   /// Initializes a new instance of the <see cref="MediaProbe"/> class.
@@ -54,7 +55,15 @@ public sealed class MediaProbe
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    return Run(() => OpenAndCollect(path, knownSize), options, cancellationToken);
+    return Run(
+      () => OpenAndCollect(path, knownSize),
+      () => new MediaAnalysisResult
+      {
+        Success = false,
+        Failure = new AnalysisFailure(AnalysisFailureReason.Busy, BusyMessage(options))
+      },
+      options,
+      cancellationToken);
   }
 
   /// <summary>
@@ -73,7 +82,8 @@ public sealed class MediaProbe
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    return Run(() => ProbeDuration(path), options, cancellationToken);
+    // A zero would be taken for the duration of the title and could make another one the main one.
+    return Run(() => ProbeDuration(path), () => throw new NativeBusyException(BusyMessage(options)), options, cancellationToken);
   }
 
   /// <summary>
@@ -90,10 +100,55 @@ public sealed class MediaProbe
   /// <returns>Returns the outcome of the analysis.</returns>
   public MediaAnalysisResult Collect(IMediaInfoReader reader, long knownSize = 0L) => _collector.Collect(reader, knownSize);
 
-  private static Task<T> Run<T>(Func<T> action, MediaAnalysisOptions options, CancellationToken cancellationToken) =>
-    options.OffloadBlockingCalls
-      ? Task.Run(action, cancellationToken)
-      : Task.FromResult(action());
+  private static string BusyMessage(MediaAnalysisOptions options) =>
+    $"{options.MaximumAbandonedNativeCalls} earlier native calls were given up on and have not returned, " +
+    "so the analysis was not started.";
+
+  private async Task<T> Run<T>(Func<T> action, Func<T> busy, MediaAnalysisOptions options, CancellationToken cancellationToken)
+  {
+    if (!options.OffloadBlockingCalls)
+    {
+      return action();
+    }
+
+    // Calls that nobody waits for any more still hold a thread and a connection. Past the limit, no more are started.
+    if (Volatile.Read(ref _abandoned) >= options.MaximumAbandonedNativeCalls)
+    {
+      return busy();
+    }
+
+    var task = Task.Run(action, cancellationToken);
+    if (task.IsCompleted || !cancellationToken.CanBeCanceled)
+    {
+      return await task.ConfigureAwait(false);
+    }
+
+    // The native call cannot be interrupted, but the caller does not have to wait for it. When the token fires first,
+    // the call is left to finish on its own thread and to release its handle there.
+    var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    using (cancellationToken.Register(() => cancelled.TrySetResult(true)))
+    {
+      if (await Task.WhenAny(task, cancelled.Task).ConfigureAwait(false) != task)
+      {
+        // Nobody awaits the abandoned call any more, so its failure is observed here instead of going unobserved, and
+        // it counts against the limit until it returns.
+        Interlocked.Increment(ref _abandoned);
+        _ = task.ContinueWith(
+          abandoned =>
+          {
+            Interlocked.Decrement(ref _abandoned);
+            return abandoned.Exception;
+          },
+          CancellationToken.None,
+          TaskContinuationOptions.ExecuteSynchronously,
+          TaskScheduler.Default);
+
+        cancellationToken.ThrowIfCancellationRequested();
+      }
+    }
+
+    return await task.ConfigureAwait(false);
+  }
 
   private MediaAnalysisResult OpenAndCollect(string path, long knownSize)
   {
@@ -118,11 +173,11 @@ public sealed class MediaProbe
         LibraryVersion = version,
         Failure = new AnalysisFailure(
           AnalysisFailureReason.NativeOpenFailed,
-          $"The MediaInfo native library could not open '{path}'.")
+          $"The MediaInfo native library could not open '{UrlRedactor.Redact(path)}'.")
       };
     }
 
-    return _collector.Collect(handle, knownSize) with { LibraryVersion = version, AnalyzedPath = path };
+    return _collector.Collect(handle, knownSize) with { LibraryVersion = version, AnalyzedPath = UrlRedactor.Redact(path) };
   }
 
   private TimeSpan ProbeDuration(string path)
@@ -131,3 +186,6 @@ public sealed class MediaProbe
     return handle.IsAvailable && handle.Open(path) ? DurationReader.Read(handle) : TimeSpan.Zero;
   }
 }
+
+/// <summary>Thrown when a call is not started because too many earlier ones have not returned.</summary>
+internal sealed class NativeBusyException(string message) : InvalidOperationException(message);

@@ -174,6 +174,13 @@ public class MediaInfo
     public IList<MenuStream>? MenuStreams { get; set; }
 
     /// <summary>
+    /// The image streams.
+    /// </summary>
+    [DataMember(Name = "images")]
+    [JsonPropertyName("images")]
+    public IList<ImageStream>? ImageStreams { get; set; }
+
+    /// <summary>
     /// A value indicating whether this video is DVD format.
     /// </summary>
     [DataMember(Name = "dvd")]
@@ -214,6 +221,20 @@ public class MediaInfo
     [DataMember(Name = "attachments")]
     [JsonPropertyName("attachments")]
     public string? Attachments { get; set; }
+
+    /// <summary>
+    /// The specifications the media is compliant with.
+    /// </summary>
+    [DataMember(Name = "compliantWith")]
+    [JsonPropertyName("compliantWith")]
+    public string? CompliantWith { get; set; }
+
+    /// <summary>
+    /// The IPTC metadata of the media.
+    /// </summary>
+    [DataMember(Name = "iptc")]
+    [JsonPropertyName("iptc")]
+    public IptcInfo? Iptc { get; set; }
 
     /// <summary>
     /// A media format version.

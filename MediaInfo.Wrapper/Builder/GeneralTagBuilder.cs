@@ -123,6 +123,7 @@ namespace MediaInfo.Builder
       (NativeMethods.General.General_Comment, TagBuilderHelper.TryGetString),
       (NativeMethods.General.General_Rating, TagBuilderHelper.TryGetDouble),
       (NativeMethods.General.General_Encoded_Application, TagBuilderHelper.TryGetString),
+      (NativeMethods.General.General_Encoded_Hardware, TagBuilderHelper.TryGetString),
       (NativeMethods.General.General_Encoded_Library, TagBuilderHelper.TryGetString),
       (NativeMethods.General.General_Encoded_Library_Settings, TagBuilderHelper.TryGetString),
       (NativeMethods.General.General_Copyright, TagBuilderHelper.TryGetString),

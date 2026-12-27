@@ -13,15 +13,15 @@
 | `MediaInfo.Wrapper` | .NET Framework 4.0, 4.5, 4.8.1 | [![NuGet Badge](https://img.shields.io/nuget/v/MediaInfo.Wrapper.svg)](https://www.nuget.org/packages/MediaInfo.Wrapper) |
 | `MediaInfo.Analysis.Rtsp` | .NET Standard 2.1, .NET 8.0, .NET 10.0 | [![NuGet Badge](https://img.shields.io/nuget/v/MediaInfo.Analysis.Rtsp.svg)](https://www.nuget.org/packages/MediaInfo.Analysis.Rtsp) |
 
-Package versions follow the MediaInfoLib version they contain: 26.10.0 is MediaInfoLib 26.10.
+Package versions follow the MediaInfoLib version they contain: 26.12.0 is MediaInfoLib 26.12.
 
 ```shell
-dotnet add package MediaInfo.Wrapper.Core --version 26.10.0
-dotnet add package MediaInfo.Analysis.Rtsp --version 26.10.0   # optional, rtsp:// sources
+dotnet add package MediaInfo.Wrapper.Core --version 26.12.0
+dotnet add package MediaInfo.Analysis.Rtsp --version 26.12.0   # optional, rtsp:// sources
 ```
 
 ```powershell
-Install-Package MediaInfo.Wrapper -Version 26.10.0
+Install-Package MediaInfo.Wrapper -Version 26.12.0
 ```
 
 ## Usage
@@ -91,6 +91,7 @@ var media = new MediaInfoWrapper("path/to/media/file.mp4", new ConsoleLogger());
 
 ## Release notes
 
+- [26.12.0](docs/release-notes/26.12.0.md)
 - [26.10.0](docs/release-notes/26.10.0.md)
 - [All releases](https://github.com/yartat/MP-MediaInfo/releases)
 - [Releasing](docs/releasing.md)
@@ -103,7 +104,7 @@ var media = new MediaInfoWrapper("path/to/media/file.mp4", new ConsoleLogger());
 
 Make sure that the following dependencies are installed in the operating system before starting the project
 
-* [libzen](https://github.com/MediaArea/ZenLib)
+* [libzen](https://github.com/MediaArea/ZenLib) 0.4.42 or later
 * [zlib](https://zlib.net)
 
 .NET Core package supports next operating systems
@@ -120,7 +121,7 @@ Make sure that the following dependencies are installed in the operating system 
 | [Debian](#debian) | 9 and above |
 | [Kali Linux](#kali-linux) | |
 | [Windows](#windows) | 7 and above |
-| [Docker](#docker) | buster |
+| [Docker](#docker) | Debian 13 (trixie) |
 
 ### Alpine
 
@@ -253,7 +254,21 @@ RUN apt-get update && apt-get install -y libzen0v5 libmms0 openssl zlib1g zlibc 
 
 #### .NET 10.0
 
+The `-trixie-slim` image is Debian 13 (the default `10.0` tag is Ubuntu 24.04, the package names are the same). The native library needs libcurl (GnuTLS) and libmms; libzen is bundled.
+
 ```Dockerfile{:copy}
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
-RUN apt-get update && apt-get install -y libzen0v5 libmms0 openssl zlib1g zlibc libnghttp2-14 librtmp1 curl libcurl4-gnutls-dev libglib2.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-trixie-slim
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends libcurl3t64-gnutls libmms0 && rm -rf /var/lib/apt/lists/*
+USER $APP_UID
 ```
+
+The complete file, with the build stages, is [Samples/ApiSample/Dockerfile](Samples/ApiSample/Dockerfile). Build it from the
+repository root and the container listens on port 8080:
+
+```Shell{:copy}
+docker build -f Samples/ApiSample/Dockerfile -t mediainfo-api .
+docker run --rm -p 8080:8080 mediainfo-api
+```
+
+Open `http://localhost:8080/scalar`; `/app/Data/Test_H264.m2ts` is a sample file inside the image.

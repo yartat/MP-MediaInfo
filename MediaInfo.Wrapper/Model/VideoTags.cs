@@ -328,6 +328,12 @@ namespace MediaInfo.Model
     public string? EncodedApplication => GeneralTags.TryGetValue(NativeMethods.General.General_Encoded_Application, out var result) ? (string)result : null;
 
     /// <summary>
+    /// Gets the name of the hardware used to create the file, for example a camera model. From the library 26.12
+    /// the camera of a Sony file is reported here and not as <see cref="EncodedApplication"/>.
+    /// </summary>
+    public string? EncodedHardware => GeneralTags.TryGetValue(NativeMethods.General.General_Encoded_Hardware, out var result) ? (string)result : null;
+
+    /// <summary>
     /// Gets the software or hardware used to encode this item; e.g. "LAME" or "XviD"
     /// </summary>
     /// <value>

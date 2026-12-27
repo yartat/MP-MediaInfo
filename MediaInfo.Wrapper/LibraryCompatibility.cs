@@ -41,15 +41,12 @@ namespace MediaInfo
     /// </summary>
     public const string ExpectedVersion = "26.12";
 
-    // The native packages referenced by the projects are still 26.10, and its fields are found by name.
-    private const string PreviousVersion = "26.10";
-
     private static readonly Regex VersionPattern = new(@"(\d+)\.(\d+)", RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Compares the version of a loaded library with <see cref="ExpectedVersion"/>.
     /// </summary>
-    /// <param name="libraryVersion">The version reported by the library, for example "MediaInfoLib - v26.10".</param>
+    /// <param name="libraryVersion">The version reported by the library, for example "MediaInfoLib - v26.12".</param>
     /// <returns>
     /// Returns a message that describes the incompatibility, or <see langword="null"/> when the versions match or the
     /// version is unknown.
@@ -61,7 +58,7 @@ namespace MediaInfo
         return null;
       }
 
-      if (found == expected || (TryParse(PreviousVersion, out var previous) && found == previous))
+      if (found.Major == expected.Major && found.Minor == expected.Minor)
       {
         return null;
       }

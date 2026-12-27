@@ -22,9 +22,9 @@ namespace MediaInfo.Analysis.Tests;
 public class LibraryCompatibilityTests
 {
   [Theory]
-  [InlineData("MediaInfoLib - v26.10")]
-  [InlineData("MediaInfoLib - v26.10.1")]
-  [InlineData("26.10")]
+  [InlineData("MediaInfoLib - v26.12")]
+  [InlineData("MediaInfoLib - v26.12.1")]
+  [InlineData("26.12")]
   [InlineData("")]
   [InlineData(null)]
   [InlineData("unknown build")]
@@ -32,6 +32,7 @@ public class LibraryCompatibilityTests
     LibraryCompatibility.CheckVersion(version).Should().BeNull();
 
   [Theory]
+  [InlineData("MediaInfoLib - v26.10", "26.10")]
   [InlineData("MediaInfoLib - v26.05", "26.05")]
   [InlineData("MediaInfoLib - v27.01", "27.01")]
   [InlineData("MediaInfoLib - v25.10", "25.10")]

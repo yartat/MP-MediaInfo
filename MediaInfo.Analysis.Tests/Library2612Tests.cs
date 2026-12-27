@@ -9,12 +9,6 @@ namespace MediaInfo.Analysis.Tests;
 public class Library2612Tests
 {
   [Theory]
-  [InlineData("MediaInfoLib - v26.12")]
-  [InlineData("MediaInfoLib - v26.10")]
-  public void CheckVersion_SupportedVersions_ReportNothing(string version) =>
-    LibraryCompatibility.CheckVersion(version).Should().BeNull();
-
-  [Theory]
   [InlineData("Dolby Vision 2", Hdr.DolbyVision)]
   [InlineData("Dolby Vision 2 / SMPTE ST 2086", Hdr.DolbyVision)]
   [InlineData("SMPTE ST 2094-50 / SMPTE ST 2086", Hdr.SmpteSt209450)]

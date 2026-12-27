@@ -115,7 +115,7 @@ public sealed class HdrInfo
 [DataContract]
 public sealed class DolbyVisionInfo
 {
-    /// <summary>A summary, for example "Profile 8.1, MEL".</summary>
+    /// <summary>"Yes" when Dolby Vision metadata was read.</summary>
     [DataMember(Name = "summary")]
     [JsonPropertyName("summary")]
     public string? Summary { get; set; }

@@ -6,6 +6,9 @@
 
 #endregion
 
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using MediaInfo.Model;
 
 namespace MediaInfo.Builder
@@ -58,6 +61,10 @@ namespace MediaInfo.Builder
 
     private DolbyVisionInfo? GetDolbyVision()
     {
+      var fields = ReadDolbyVisionFields();
+      string Get(DolbyVisionField field) =>
+        fields.TryGetValue(field.ToParameterName(), out var value) ? value : string.Empty;
+
       var summary = Get(DolbyVisionField.Summary);
       if (summary.Length == 0)
       {
@@ -78,7 +85,14 @@ namespace MediaInfo.Builder
         MasteringDisplayColorPrimaries = Get(DolbyVisionField.MasteringDisplay_ColorPrimaries),
         MasteringDisplayLuminance = Get(DolbyVisionField.MasteringDisplay_Luminance),
         MasteringDisplayDiagonal = Get(DolbyVisionField.MasteringDisplay_Diagonal),
-        TargetDisplays = Get(DolbyVisionField.TargetDisplays),
+        TargetDisplays = string.Join(
+          " / ",
+          new[]
+          {
+            Get(DolbyVisionField.TargetDisplays),
+            Get(DolbyVisionField.TargetDisplays_CM29),
+            Get(DolbyVisionField.TargetDisplays_CM40)
+          }.Where(x => x.Length > 0).ToArray()),
         ActiveArea = Get(DolbyVisionField.ActiveArea),
         ActiveDisplayAspectRatio = Get(DolbyVisionField.Active_DisplayAspectRatio),
         ContentType = Get(DolbyVisionField.Content_Type),
@@ -92,7 +106,22 @@ namespace MediaInfo.Builder
     private string Get(NativeMethods.Video parameter) =>
       info.Get(StreamKind.Video, streamPosition, (int)parameter, InfoKind.Text) ?? string.Empty;
 
-    private string Get(DolbyVisionField field) =>
-      info.Get(StreamKind.Video, streamPosition, field.ToParameterName()) ?? string.Empty;
+    // The library 26.12 answers nothing when a Dolby Vision field is asked for by name, so the fields the media added to
+    // the stream, which follow those of the library's table, are read by their number.
+    private Dictionary<string, string> ReadDolbyVisionFields()
+    {
+      var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+      var count = info.CountGet(StreamKind.Video, streamPosition);
+      for (var index = Enum.GetValues(typeof(NativeMethods.Video)).Length; index < count; index++)
+      {
+        var name = info.Get(StreamKind.Video, streamPosition, index, InfoKind.Name);
+        if (name is not null && name.StartsWith("DolbyVision", StringComparison.Ordinal))
+        {
+          fields[name] = info.Get(StreamKind.Video, streamPosition, index, InfoKind.Text) ?? string.Empty;
+        }
+      }
+
+      return fields;
+    }
   }
 }

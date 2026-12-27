@@ -219,6 +219,12 @@ namespace MediaInfo
     /// <summary>Target displays (<c>DolbyVision TargetDisplays</c>).</summary>
     TargetDisplays,
 
+    /// <summary>Target displays of content mapping 2.9 (<c>DolbyVision TargetDisplays_CM29</c>).</summary>
+    TargetDisplays_CM29,
+
+    /// <summary>Target displays of content mapping 4.0 (<c>DolbyVision TargetDisplays_CM40</c>).</summary>
+    TargetDisplays_CM40,
+
     /// <summary>Active area (<c>DolbyVision ActiveArea</c>).</summary>
     ActiveArea,
 

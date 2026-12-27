@@ -20,8 +20,8 @@
     <FFmpeg>20261221.1.0</FFmpeg>
     <CsvHelper>34.1.0</CsvHelper>
     <CommandLine>3.0.1</CommandLine>
-    <MediaInfoVersion>26.10.0</MediaInfoVersion>
-    <MediaInfoFileVersion>26.10.0.0</MediaInfoFileVersion>
+    <MediaInfoVersion>26.12.0</MediaInfoVersion>
+    <MediaInfoFileVersion>26.12.0.0</MediaInfoFileVersion>
     <PackageAuthor>yartat</PackageAuthor>
     <PackageCompany>Yaroslav Tatarenko</PackageCompany>
     <PackageRepository>https://github.com/yartat/MP-MediaInfo</PackageRepository>

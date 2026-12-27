@@ -67,6 +67,33 @@ public sealed class FakeMediaProfile
     return this;
   }
 
+  // The fields a media adds to a stream follow those of the library's table: 399 of them for video in 26.12.
+  private const int FirstExtraField = 399;
+
+  private readonly List<(StreamKind Kind, int Number, string Name, string Value)> _extras = [];
+
+  /// <summary>Adds a field that the library answers for by its number only, as 26.12 does for Dolby Vision.</summary>
+  public FakeMediaProfile AddExtra(StreamKind kind, int number, string name, string value)
+  {
+    _extras.Add((kind, number, name, value));
+    return this;
+  }
+
+  internal int CountFields(StreamKind kind, int number) =>
+    FirstExtraField + _extras.FindAll(x => x.Kind == kind && x.Number == number).Count;
+
+  internal string? GetExtra(StreamKind kind, int number, int parameter, InfoKind kindOfInfo)
+  {
+    var extras = _extras.FindAll(x => x.Kind == kind && x.Number == number);
+    var index = parameter - FirstExtraField;
+    if (index < 0 || index >= extras.Count)
+    {
+      return null;
+    }
+
+    return kindOfInfo == InfoKind.Name ? extras[index].Name : extras[index].Value;
+  }
+
   internal string Get(StreamKind kind, int number, string parameter) =>
     _named.TryGetValue((kind, number, parameter), out var value) ? value : string.Empty;
 
@@ -156,7 +183,7 @@ public sealed class FakeNativeMediaInfo : INativeMediaInfo
 
   /// <inheritdoc />
   public string Get(StreamKind streamKind, int streamNumber, int parameter, InfoKind kindOfInfo) =>
-    Get(streamKind, streamNumber, parameter);
+    _profile?.GetExtra(streamKind, streamNumber, parameter, kindOfInfo) ?? Get(streamKind, streamNumber, parameter);
 
   /// <inheritdoc />
   public string Get(StreamKind streamKind, int streamNumber, string parameter, InfoKind kindOfInfo) =>
@@ -171,7 +198,8 @@ public sealed class FakeNativeMediaInfo : INativeMediaInfo
     _profile?.Get(streamKind, streamNumber, parameter) ?? string.Empty;
 
   /// <inheritdoc />
-  public int CountGet(StreamKind streamKind, int streamNumber) => CountGet(streamKind);
+  public int CountGet(StreamKind streamKind, int streamNumber) =>
+    streamNumber < 0 ? CountGet(streamKind) : _profile?.CountFields(streamKind, streamNumber) ?? 0;
 
   /// <inheritdoc />
   public int CountGet(StreamKind streamKind) =>

@@ -14,7 +14,7 @@ namespace MediaInfo.Model
   /// <remarks>Values are kept as reported by the library. An absent value is an empty string.</remarks>
   public sealed class DolbyVisionInfo
   {
-    /// <summary>Gets the summary, for example "Profile 8.1, MEL".</summary>
+    /// <summary>Gets the value of the library's <c>DolbyVision</c> field, "Yes" when metadata was read.</summary>
     public string Summary { get; init; } = string.Empty;
 
     /// <summary>Gets the Dolby Vision profile, for example "8.1".</summary>

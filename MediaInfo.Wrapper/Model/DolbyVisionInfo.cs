@@ -14,6 +14,16 @@ namespace MediaInfo.Model
   /// <remarks>Values are kept as reported by the library. An absent value is an empty string.</remarks>
   public sealed class DolbyVisionInfo
   {
+    /// <summary>
+    /// Gets the MaxCLL values of the level 6 metadata, for example "1000 cd/m2", or several of them separated by " / ".
+    /// </summary>
+    public string MaxCllLevel6 { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Gets the MaxFALL values of the level 6 metadata, for example "400 cd/m2", or several of them separated by " / ".
+    /// </summary>
+    public string MaxFallLevel6 { get; init; } = string.Empty;
+
     /// <summary>Gets the value of the library's <c>DolbyVision</c> field, "Yes" when metadata was read.</summary>
     public string Summary { get; init; } = string.Empty;
 

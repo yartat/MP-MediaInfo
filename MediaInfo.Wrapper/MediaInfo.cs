@@ -225,6 +225,12 @@ namespace MediaInfo
     /// <summary>Target displays of content mapping 4.0 (<c>DolbyVision TargetDisplays_CM40</c>).</summary>
     TargetDisplays_CM40,
 
+    /// <summary>MaxCLL of the level 6 metadata (<c>DolbyVision MaxCLL_Level6</c>).</summary>
+    MaxCLL_Level6,
+
+    /// <summary>MaxFALL of the level 6 metadata (<c>DolbyVision MaxFALL_Level6</c>).</summary>
+    MaxFALL_Level6,
+
     /// <summary>Active area (<c>DolbyVision ActiveArea</c>).</summary>
     ActiveArea,
 

@@ -115,6 +115,16 @@ public sealed class HdrInfo
 [DataContract]
 public sealed class DolbyVisionInfo
 {
+    /// <summary>MaxCLL values of the level 6 metadata.</summary>
+    [DataMember(Name = "maxCllLevel6")]
+    [JsonPropertyName("maxCllLevel6")]
+    public string? MaxCllLevel6 { get; set; }
+
+    /// <summary>MaxFALL values of the level 6 metadata.</summary>
+    [DataMember(Name = "maxFallLevel6")]
+    [JsonPropertyName("maxFallLevel6")]
+    public string? MaxFallLevel6 { get; set; }
+
     /// <summary>"Yes" when Dolby Vision metadata was read.</summary>
     [DataMember(Name = "summary")]
     [JsonPropertyName("summary")]

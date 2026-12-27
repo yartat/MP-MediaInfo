@@ -54,6 +54,9 @@ public class DolbyVisionTests
       .SetIndexed(StreamKind.Video, 0, (int)NativeMethods.Video.Video_MaxFALL, "400")
       .SetIndexed(StreamKind.Video, 0, (int)NativeMethods.Video.Video_MasteringDisplay_Luminance, "min: 0.0050 cd/m2, max: 1000 cd/m2")
       .SetIndexed(StreamKind.Video, 0, (int)NativeMethods.Video.Video_ChromaSubsampling_Position, "Type 2")
+      .AddExtra(StreamKind.Video, 0, "DolbyVision MaxCLL_Level6", "1")
+      .AddExtra(StreamKind.Video, 0, "DolbyVision MaxCLL_Level6/String", "1 cd/m2 / 42 cd/m2")
+      .AddExtra(StreamKind.Video, 0, "DolbyVision MaxFALL_Level6", "400")
       .AddExtra(StreamKind.Video, 0, "DolbyVision ShotCount", "120")
       .AddExtra(StreamKind.Video, 0, "DolbyVision MasteringDisplay_Luminance_HDR10", "max: 1000 cd/m2")
       .AddExtra(StreamKind.Video, 0, "DolbyVision Profile", "8.1")
@@ -77,6 +80,8 @@ public class DolbyVisionTests
     video.HdrInfo.DolbyVision.MasteringDisplayLuminanceHdr10.Should().Be("max: 1000 cd/m2");
     video.HdrInfo.DolbyVision.Summary.Should().Be("Yes");
     video.HdrInfo.DolbyVision.TargetDisplays.Should().Be("100-nit / 1000-nit");
+    video.HdrInfo.DolbyVision.MaxCllLevel6.Should().Be("1 cd/m2 / 42 cd/m2");
+    video.HdrInfo.DolbyVision.MaxFallLevel6.Should().Be("400");
     video.HdrInfo.DolbyVision.Profile.Should().Be("8.1");
     video.HdrInfo.DolbyVision.CmVersion.Should().Be("4.0");
     video.HdrInfo.DolbyVision.BaseLayerColorRange.Should().Be("Limited");

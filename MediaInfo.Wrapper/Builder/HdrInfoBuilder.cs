@@ -65,6 +65,10 @@ namespace MediaInfo.Builder
       string Get(DolbyVisionField field) =>
         fields.TryGetValue(field.ToParameterName(), out var value) ? value : string.Empty;
 
+      // The value of these fields is only the first number; the text to display lists all of them, with their unit.
+      string Displayed(DolbyVisionField field) =>
+        fields.TryGetValue(field.ToParameterName() + "/String", out var value) ? value : Get(field);
+
       var summary = Get(DolbyVisionField.Summary);
       if (summary.Length == 0)
       {
@@ -93,6 +97,8 @@ namespace MediaInfo.Builder
             Get(DolbyVisionField.TargetDisplays_CM29),
             Get(DolbyVisionField.TargetDisplays_CM40)
           }.Where(x => x.Length > 0).ToArray()),
+        MaxCllLevel6 = Displayed(DolbyVisionField.MaxCLL_Level6),
+        MaxFallLevel6 = Displayed(DolbyVisionField.MaxFALL_Level6),
         ActiveArea = Get(DolbyVisionField.ActiveArea),
         ActiveDisplayAspectRatio = Get(DolbyVisionField.Active_DisplayAspectRatio),
         ContentType = Get(DolbyVisionField.Content_Type),

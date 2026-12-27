@@ -64,19 +64,25 @@ public class AnalyzerRobustnessTests
   }
 
   [Fact]
-  public async Task Timeout_TooManyNativeCallsAreStillRunning_NoMoreAreStarted()
+  public async Task TooManyNativeCallsAreStillRunning_NoMoreAreStarted()
   {
     var (factory, fileSystem, profile) = CreateMedia();
     using var gate = new ManualResetEventSlim(false);
     profile.OpenGate = gate;
     var analyzer = Builder(factory, fileSystem)
       .Configure(options => options.MaximumAbandonedNativeCalls = 2)
-      .WithTimeout(TimeSpan.FromMilliseconds(200))
       .Build();
 
     // Two calls hang and are given up on. Each of them still holds a thread, and would hold a connection.
-    (await analyzer.AnalyzeAsync(new FileMediaSource(Movie))).Failure!.Reason.Should().Be(AnalysisFailureReason.Timeout);
-    (await analyzer.AnalyzeAsync(new FileMediaSource(Movie))).Failure!.Reason.Should().Be(AnalysisFailureReason.Timeout);
+    // A call is cancelled only once it is in the library: a timeout can end before a busy thread pool has started it.
+    for (var call = 1; call <= 2; call++)
+    {
+      using var cancellation = new CancellationTokenSource();
+      var analysis = analyzer.AnalyzeAsync(new FileMediaSource(Movie), cancellation.Token);
+      SpinWait.SpinUntil(() => factory.OpenedPaths.Count == call, TimeSpan.FromSeconds(30)).Should().BeTrue();
+      cancellation.Cancel();
+      await analysis.Invoking(x => x).Should().ThrowAsync<OperationCanceledException>();
+    }
 
     var refused = await analyzer.AnalyzeAsync(new FileMediaSource(Movie));
 

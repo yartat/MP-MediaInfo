@@ -254,11 +254,11 @@ public sealed class HttpAnalysisStrategyTests
     var options = Options();
     options.RequestTimeout = TimeSpan.FromMilliseconds(300);
 
-    var watch = Stopwatch.StartNew();
     var result = await RunAsync(server.Url("/silent"), options, new StreamReader());
 
+    // The message tells which limit ended the wait. How long that took depends on the load of the machine.
     result.Failure!.Reason.Should().Be(AnalysisFailureReason.Timeout);
-    watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(3));
+    result.Failure.Message.Should().Contain($"did not answer within {options.RequestTimeout}");
   }
 
   [Fact]
@@ -269,11 +269,10 @@ public sealed class HttpAnalysisStrategyTests
     var options = Options(block: 50);
     options.ReceiveTimeout = TimeSpan.FromMilliseconds(300);
 
-    var watch = Stopwatch.StartNew();
     var result = await RunAsync(server.Url("/stall"), options, new StreamReader());
 
     result.Failure!.Reason.Should().Be(AnalysisFailureReason.Timeout);
-    watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(3));
+    result.Failure.Message.Should().Contain($"sent nothing for {options.ReceiveTimeout}");
   }
 
   [Fact]

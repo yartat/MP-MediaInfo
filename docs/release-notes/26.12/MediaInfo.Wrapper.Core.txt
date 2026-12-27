@@ -9,6 +9,7 @@ CHECK BEFORE UPGRADING
 - Each E-AC-3 program is its own audio stream.
 - The camera of a Sony file is in VideoTags.EncodedHardware.
 - The library accepts only HTTP, HTTPS, FTP, FTPS, SFTP and SCP URLs.
+- MediaInfoWrapper no longer opens https locations with an untrusted certificate; the analyzer has AllowInvalidCertificates.
 - Some 7.1 and HE-AAC v2 tracks report more channels; some PCM stream sizes differ.
 - Constant frame rate AVC is no longer reported as variable.
 - Matroska chapter and attachment tags are no longer in the tags of the file.

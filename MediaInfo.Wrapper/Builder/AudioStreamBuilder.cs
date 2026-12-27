@@ -294,6 +294,11 @@ namespace MediaInfo.Builder
       result.TimeCodeSettings = Get((int)NativeMethods.Audio.Audio_TimeCode_Settings, InfoKind.Text);
       result.TimeCodeSource = Get((int)NativeMethods.Audio.Audio_TimeCode_Source, InfoKind.Text);
       result.Bitrate = Get<double>((int)NativeMethods.Audio.Audio_BitRate, InfoKind.Text, TagBuilderHelper.TryGetDouble, x => ExtractInfo(x, baseIndex));
+      if (Math.Abs(result.Bitrate) < 1E-7)
+      {
+        result.Bitrate = Get<double>("FromStats_BitRate", TagBuilderHelper.TryGetDouble);
+      }
+
       result.Channel = Get<int>((int)NativeMethods.Audio.Audio_Channel_s_, InfoKind.Text, TagBuilderHelper.TryGetInt, x => ExtractInfo(x, baseIndex));
 
       result.DynamicObjects = Get<int>("NumberOfDynamicObjects", TagBuilderHelper.TryGetInt, x => ExtractInfo(x ?? string.Empty, 0)!);

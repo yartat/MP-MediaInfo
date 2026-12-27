@@ -117,6 +117,28 @@ public class HardeningTests
   public void IptcField_ParameterName_IsTheNameTheLibraryUses(string member, string expected) =>
     Enum.Parse<IptcField>(member).ToParameterName().Should().Be(expected);
 
+  [Theory]
+  [InlineData("", 1303254d)]
+  [InlineData("128000", 128000d)]
+  public async Task Analyze_AudioWithoutABitrate_TakesItFromTheStatistics(string bitrate, double expected)
+  {
+    var fileSystem = new FakeFileSystem().AddFile(Movie);
+    var factory = new FakeNativeMediaInfoFactory();
+    factory.AddMedia(Movie)
+      .WithStreams(StreamKind.Audio, 1)
+      .SetIndexed(StreamKind.Audio, 0, (int)NativeMethods.Audio.Audio_BitRate, bitrate)
+      .Set(StreamKind.Audio, 0, "FromStats_BitRate", "1303254");
+
+    var result = await MediaInfoAnalyzerBuilder.Create()
+      .UseNativeFactory(factory)
+      .UseFileSystem(fileSystem)
+      .Configure(options => options.OffloadBlockingCalls = false)
+      .Build()
+      .AnalyzeAsync(new FileMediaSource(Movie));
+
+    result.AudioStreams[0].Bitrate.Should().Be(expected);
+  }
+
   [Fact]
   public async Task Analyze_Ps2Audio_ReportsTheMuxingMode()
   {

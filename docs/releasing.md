@@ -18,13 +18,13 @@ Tests that need the external sample corpus or the HTTP and RTSP servers are skip
 3. Merge to `master`, then push a tag:
 
    ```shell
-   git tag v26.10.0
-   git push origin v26.10.0
+   git tag v26.12.0
+   git push origin v26.12.0
    ```
 
 `.github/workflows/release.yml` builds and tests at the tag, publishes the packages to nuget.org, and creates the
 GitHub release with `docs/release-notes/<version>.md` and the packages attached. A version with a suffix
-(`26.10.1-rc.1`) is published as a prerelease. A missing `<package>.txt` fails the release before anything is published;
+(`26.12.1-rc.1`) is published as a prerelease. A missing `<package>.txt` fails the release before anything is published;
 a missing `<version>.md` makes GitHub generate the release notes.
 
 To build and verify a release without publishing, run **Release** from the Actions tab with the version and

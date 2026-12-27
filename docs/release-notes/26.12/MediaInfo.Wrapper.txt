@@ -27,6 +27,7 @@ ADDED
 FIXED
 
 - macOS string marshalling.
+- A missing video or audio bit rate is taken from the Matroska statistics.
 - Disposing during a native call no longer frees the handle under it.
 - No exception for Last.fm and live TV locations without recorded files.
 - External subtitles of another file (movie2.srt for movie.mkv) are no longer counted.

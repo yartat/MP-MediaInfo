@@ -355,6 +355,11 @@ namespace MediaInfo.Builder
         result.Bitrate = Get<double>((int)NativeMethods.Video.Video_BitRate_Maximum, InfoKind.Text, TagBuilderHelper.TryGetDouble);
       }
 
+      if (Math.Abs(result.Bitrate) < 1E-7)
+      {
+        result.Bitrate = Get<double>("FromStats_BitRate", TagBuilderHelper.TryGetDouble);
+      }
+
       result.AspectRatio = Get<AspectRatio>((int)NativeMethods.Video.Video_DisplayAspectRatio, InfoKind.Text, TryGetAspectRatio);
       result.DisplayAspectRatio = Get((int)NativeMethods.Video.Video_DisplayAspectRatio, InfoKind.Text);
       result.ScanType = Get((int)NativeMethods.Video.Video_ScanType, InfoKind.Text);

@@ -43,6 +43,11 @@ namespace MediaInfo.Builder
       result.Forced = Get<bool>("Forced", TagBuilderHelper.TryGetBool);
       result.Lcid = LanguageHelper.GetLcidByShortName(language);
       result.StreamSize = Get<long>("StreamSize", TagBuilderHelper.TryGetLong);
+      if (result.StreamSize == 0L)
+      {
+        result.StreamSize = Get<long>("FromStats_StreamSize", TagBuilderHelper.TryGetLong);
+      }
+
       return result;
     }
   }
